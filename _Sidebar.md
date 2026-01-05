@@ -29,4 +29,4 @@
 ## 클라우드 CL
 
 ## 링크
-- [API 명세서](API-명세서)
+- [API 명세서](https://docs.google.com/spreadsheets/d/1kSJhraDg7dMm2qOmhys6x7OkUiIncwSPR0cxtFuS9oA/edit?gid=1878554884#gid=1878554884)
