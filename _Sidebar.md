@@ -29,4 +29,7 @@
 ## 클라우드 CL
 
 ## 링크
+- [아이데이션](https://www.figma.com/board/aHNfseP6SJvENP2mToQXQy/8%ED%8C%80_%EA%B8%B0%ED%9A%8D%EC%84%9C?node-id=0-1&t=4mFHJVgQpFkZ95FL-1)
+- [기획-문서](https://www.figma.com/design/EpwhQ6mfa7Hu7MfyJBst2o/%EC%B9%B4%ED%85%8C%EB%B6%808%ED%8C%80?node-id=7223-21707&t=wlhJDroxTuNyjEtO-1)
 - [API 명세서](https://docs.google.com/spreadsheets/d/1kSJhraDg7dMm2qOmhys6x7OkUiIncwSPR0cxtFuS9oA/edit?gid=1878554884#gid=1878554884)
+- [슬라이드](https://docs.google.com/presentation/d/1iILULeUcUIGSCUfIgwSJO_xcotUVbU7qKJBpP0WHwRY/edit?usp=sharing)
