@@ -128,4 +128,4 @@
 - [Frontend Wiki 바로가기](#)
 - [Backend Wiki 바로가기](#)
 - [AI Wiki 바로가기](#)
-- [Cloud Wiki 바로가기](#)
+- [Cloud Wiki 바로가기](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%ED%81%B4%EB%9D%BC%EC%9A%B0%EB%93%9C-%EC%9C%84%ED%82%A4)
