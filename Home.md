@@ -18,7 +18,7 @@
 <br>
 
 ## 프로젝트 소개
-- **이름**: 딸깍
+- **이름**: 
 - **목표**: AI기반 회식장소 매칭 플랫폼
 
 <br>
@@ -32,16 +32,61 @@
 <br>
 
 ## 팀원 소개
-
-| 이름 | 역할 | 주요 업무 |
-|------------------|------|------------|
-| 이름 jerry.kim(김경태) | AI | - |
-| 이름 hayden.jeong(정현후) | AI | - |
-| 이름 soy.kwon(권소영) | 풀스택 | - |
-| 이름 kyle.park(박준형) | 풀스택 | - |
-| 이름 nyne.goo(구수민) | 클라우드 | - |
-| 이름 jayden.seo(서동은) | 클라우드 | - |
-
+<table>
+  <tr>
+    <th>과정명</th>
+    <th>프로필</th>
+    <th>담당업무</th>
+  </tr>
+  <tr>
+    <td align="center">AI</td>
+    <td align="center">
+      <img src="https://github.com/KT20201224.png" width="120" alt="KT20201224" /><br/>
+      <a href="https://github.com/KT20201224">@KT20201224</a>
+    </td>
+    <td align="center">AI</td>
+  </tr>
+  <tr>
+    <td align="center">AI</td>
+    <td align="center">
+      <img src="https://github.com/james0103.png" width="120" alt="james0103" /><br/>
+      <a href="https://github.com/james0103">@james0103</a>
+    </td>
+    <td align="center">AI</td>
+  </tr>
+  <tr>
+    <td align="center">FullStack</td>
+    <td align="center">
+      <img src="https://github.com/soykeepgoing.png" width="120" alt="soykeepgoing" /><br/>
+      <a href="https://github.com/soykeepgoing">@soykeepgoing</a>
+    </td>
+    <td align="center">Frontend</td>
+  </tr>
+  <tr>
+    <td align="center">FullStack</td>
+    <td align="center">
+      <img src="https://github.com/bak3839.png" width="120" alt="bak3839" /><br/>
+      <a href="https://github.com/bak3839">@bak3839</a>
+    </td>
+    <td align="center">Backend</td>
+  </tr>
+  <tr>
+    <td align="center">Cloud</td>
+    <td align="center">
+      <img src="https://github.com/tn-als.png" width="120" alt="tn-als" /><br/>
+      <a href="https://github.com/tn-als">@tn-als</a>
+    </td>
+    <td align="center">Cloud</td>
+  </tr>
+  <tr>
+    <td align="center">Cloud</td>
+    <td align="center">
+      <img src="https://github.com/solyrion.png" width="120" alt="solyrion" /><br/>
+      <a href="https://github.com/solyrion">@solyrion</a>
+    </td>
+    <td align="center">Cloud</td>
+  </tr>
+</table>
 <br>
 
 ## 기술 스택
@@ -59,9 +104,13 @@
 | 기간 | 주요 작업 |
 |------|-----------|
 | 12/22 ~ 12/31 | 기획 |
-| 12/29 ~ 12/31 | 디자인 |
-| 01/05 ~ MM/DD | 개발 |
-| MM/DD ~ MM/DD | 테스팅 및 배포 |
+| 01/05 ~ 01/18 | 설계 |
+| 01/19 ~ 02/01 | MVP 개발 |
+| 02/02 ~ 02/08 | 1차 배포 및 출시 |
+| 02/09 ~ 03/01 | v2 업데이트 개발 |
+| 03/02 ~ 03/08 | 2차 업데이트 |
+| 03/09 ~ 03/22 | v3 업데이트 개발 |
+| 03/23 ~ 03/26 | 문서 총 정리 |
 
 <br>
 
@@ -71,10 +120,12 @@
 <br>
 
 ## API 명세서
-- [Google Sheet](#)
+- [Google Sheet](https://docs.google.com/spreadsheets/d/1kSJhraDg7dMm2qOmhys6x7OkUiIncwSPR0cxtFuS9oA/edit?usp=sharing)
 
 <br>
 
 ## 하위 위키 보기
 - [Frontend Wiki 바로가기](#)
 - [Backend Wiki 바로가기](#)
+- [AI Wiki 바로가기](#)
+- [Cloud Wiki 바로가기](#)
