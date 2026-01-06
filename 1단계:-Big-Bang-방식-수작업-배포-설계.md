@@ -145,9 +145,28 @@
 <br>
 <h2>2.2 예상 비용</h2>
 
+구성요소 | 메모리(대략)
+-- | --
+OS(ubuntu) + 기본 데몬 | 0.6 ~ 1.5 GiB
+Nginx(리버스 프록시) | 0.03 ~ 0.15 GiB
+React 정적 배포 | 거의 0
+FastAPI(Uvicorn/Gunicorn) | 0.1 ~ 0.6 GiB
+Spring Boot(JVM) | 0.8 ~ 4+ GiB
+Redis | 0.05 GiB + (데이터 크기)
+MySQL | 0.3 ~ 1 GiB + (Buffer Pool)
+MongoDB | 0.5 ~ 1.5 GiB + (캐시)
+
+
+
+항목 | 총합(대략) | 비고
+-- | -- | --
+낮게 | 10 ~ 14 GiB | DB 캐시를 낮게 잡아도 꽤 먹음
+일반적 | 14 ~ 20 GiB | MySQL Buffer Pool + Mongo 캐시가 겹치면 16GiB 넘기기 쉬움
+넉넉히 | 20 GiB+ | 이 영역이면 한 대 빅뱅이 아니라 분리가 맞는 신호
+
 구성 | 설명 | 월간 비용
 -- | -- | --
-BE+FE+AI+DB 서버 | t3.xlarge (4 vCPU / 16GiB) ⇒ 하루 24시간 x 30일 (월 720시간) + gp3 100GB ($9.10 / 월) | $83.98
+BE+FE+AI+DB 서버 | t3.2xlarge (8 vCPU / 32GiB) ⇒ 하루 24시간 x 30일 (월 720시간) + gp3 100GB ($9.10 / 월) | $158.86
 
 <br>
 <h2>2.3 배포 시점</h2>
