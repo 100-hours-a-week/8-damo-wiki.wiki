@@ -15,13 +15,13 @@
 ## API 엔드포인트
 
 
-엔드포인트명 | 설명
--- | --
-/api/v1/recom | 추천
-/api/v1/reasoning_desc | 추천 이유
-/api/v1/rank | 리뷰기반 랭킹 
-/api/v1/classify | 특이사항의 긍/부정 분류 및 키워드 추출 
-/api/v1/analyze_groups | 그룹간 유사도 및 성향 분석
+엔드포인트명 | 설명 | 상세 
+-- | -- | --
+/api/v1/recom | 추천 | 식당을 추천해줄 때 호출하는 API
+/api/v1/reasoning_desc | 추천 이유 | 추천된 식당과 그룹 개인 데이터를 기반으로 추천 포인트를 문장으로 전달하는 API
+/api/v1/rank | 리뷰기반 랭킹 | 식당 리뷰를 기반으로 특정 그룹이나 인원에 대한 랭킹을 매겨주는 API
+/api/v1/classify | 특이사항의 긍/부정 분류 및 키워드 추출 | 유저의 특이사항 입력사항을 분류할 수 있는 형태로 변형하는 API
+/api/v1/analyze_groups | 그룹간 유사도 및 성향 분석 | 그룹들 간의 유사도를 예측해서 유사 그룹에 추천하는 방식을 고도화하는 API
 
 
 <br />
