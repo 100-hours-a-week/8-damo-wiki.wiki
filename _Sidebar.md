@@ -26,6 +26,7 @@
 ## 백엔드 BE
 - [ERD Cloud](https://www.erdcloud.com/d/8sb4ZNQirN65NWAMK)
 - [테이블 정의서](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
+- [API 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/API-%EC%84%A4%EA%B3%84)
 
 ## 인공지능 AI
 - [API 엔드포인트](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/AI-Wiki#api-%EC%97%94%EB%93%9C%ED%8F%AC%EC%9D%B8%ED%8A%B8)
