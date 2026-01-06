@@ -198,7 +198,7 @@ Uvicorn | FastAPI 서버 실행
 
 <br>
 <h2>3.2 구성도</h2>
-<img width="1908" height="674" alt="image" src="https://github.com/user-attachments/assets/dff78a1c-c4af-4eb4-a0fa-aee30a4d2ccb" />
+<img width="1700" height="450" alt="image" src="https://github.com/user-attachments/assets/dff78a1c-c4af-4eb4-a0fa-aee30a4d2ccb" />
 
 
 <br>
