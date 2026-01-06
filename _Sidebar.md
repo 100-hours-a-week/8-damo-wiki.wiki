@@ -24,7 +24,7 @@
 - []()
 
 ## 백엔드 BE
-- [ERD](ERD)
+- [ERD Cloud](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/ERD-Cloud)
 
 ## 인공지능 AI
 
