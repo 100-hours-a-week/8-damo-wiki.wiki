@@ -24,8 +24,8 @@
 - []()
 
 ## 백엔드 BE
-- [ERD Cloud](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/ERD-Cloud)
-
+- [ERD Cloud](https://www.erdcloud.com/d/8sb4ZNQirN65NWAMK)
+- [테이블 정의서]()
 ## 인공지능 AI
 
 ## 클라우드 CL
