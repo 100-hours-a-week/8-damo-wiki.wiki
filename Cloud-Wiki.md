@@ -6,7 +6,7 @@
 
 
 
-## [1단계: Big Bang 방식 수작업 배포](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/Big-Bang-%EB%B0%A9%EC%8B%9D-%EC%88%98%EC%9E%91%EC%97%85-%EB%B0%B0%ED%8F%AC)
+## [1단계: Big Bang 방식 수작업 배포 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/Big-Bang-%EB%B0%A9%EC%8B%9D-%EC%88%98%EC%9E%91%EC%97%85-%EB%B0%B0%ED%8F%AC)
 초기 서버 수작업 배포 방식 설계 및 리스크 도출
 
 
