@@ -11,8 +11,7 @@
 </ul>
 <br>
 <h3>아키텍처</h3>
-<img width="494" height="490" alt="Screenshot 2026-01-06 at 15 27 37" src="https://github.com/user-attachments/assets/09166e84-3ed6-4d68-aae9-75a8fe3009df" />
-
+<img width="468" height="455" alt="Screenshot 2026-01-06 at 15 39 40" src="https://github.com/user-attachments/assets/3e56750c-60b7-4529-a3d8-cc91205b1000" />
 
 
 <br><br>
