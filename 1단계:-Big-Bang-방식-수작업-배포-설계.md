@@ -5,7 +5,7 @@
 <ul>
 <li><strong>구성 요소</strong>: 프론트엔드(React), 백엔드(Spring Boot), AI (FastAPI)</li>
 <li><strong>사용자 규모</strong>: 일일 활성 사용자 약 150명 (카카오테크 부트캠프로 출근하는 사람들 대상)</li>
-<li><strong>트래픽 패턴</strong>: 오후 (12시 ~ 16시)에 장소 추천 시 사용 / 퇴근 직전에 장소 투표 및 확정 시 사용하여 트래픽이  발생할 것으로 예상상</li>
+<li><strong>트래픽 패턴</strong>: 오후 (12시 ~ 16시)에 장소 추천 시 사용 / 퇴근 직전에 장소 투표 및 확정 시 사용하여 트래픽이  발생할 것으로 예상</li>
 <li><strong>배포 빈도</strong>: 주 1회 정기 배포</li>
 <li><strong>개발팀 규모</strong>: FE 1명, BE 1명, AI/ML 2명, 클라우드 2명</li>
 </ul>
