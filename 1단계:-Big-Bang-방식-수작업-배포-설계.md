@@ -136,7 +136,7 @@
 -- | --
 배포 대상 | 전체 서비스 (프론트엔드 + 백엔드 + AI 서버)
 아키텍처 구성 | AWS 기반 운영 FE + BE + AI + DB(MySQL, MongoDB, Redis)
-서비스 구성 | - FE: Next.js <br> - BE: Spring Boot <br> - AI: FastAPI |  
+서비스 구성 | - BE: Spring Boot <br> - AI: FastAPI |  
 배포 방식 | 개발자가 로컬 서버에서 build -> build file을 ftp로 EC2에 전송 → ssh로 접속하여 deploy_*_remote.sh 실행
 담당자 | 클라우드 팀 (2명)
 평균 소요 시간 | 전체 약 20~30분
