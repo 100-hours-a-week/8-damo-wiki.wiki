@@ -681,7 +681,7 @@ curl -sf http://localhost:8000/health || {
   rm -rf "$DEPLOY_DIR"
   mv "$BACKUP_DIR" "$DEPLOY_DIR"
   pm2 delete "$APP_NAME"
-  pm2 start /home/ubuntuecosystem.config.js --only "$APP_NAME"
+  pm2 start /home/ubuntu/ecosystem.config.js --only "$APP_NAME"
   exit 1
 }
 
