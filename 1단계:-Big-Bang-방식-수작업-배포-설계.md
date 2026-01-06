@@ -11,7 +11,8 @@
 </ul>
 <br>
 <h3>아키텍처</h3>
-<img width="1338" height="1140" alt="image" src="https://github.com/user-attachments/assets/cfa6f7a0-32d8-4f74-9c99-e7986115ef5d" />
+<img width="1338" height="1140" alt="image" src="https://github.com/user-attachments/assets/a1bdbad4-2ddc-4bd4-8ff1-a9433ce83f20" />
+
 
 <br><br>
 
@@ -133,7 +134,7 @@
 항목 | 내용
 -- | --
 배포 대상 | 전체 서비스 (프론트엔드 + 백엔드 + AI 서버)
-아키텍처 구성 | GCP 기반 운영 e2-standard-2 인스턴스 1대, e2-standard-4 인스턴스 1대 (프론트엔드 + 백엔드, AI 모델) <br> Cloud SQL(MySQL), Memorystore for Redis, MongoDB(Atlas)
+아키텍처 구성 | AWS 기반 운영 FE + BE + AI + DB(MySQL, MongoDB, Redis)
 서비스 구성 | - FE: Next.js <br> - BE: Spring Boot <br> - AI: FastAPI |  
 배포 방식 | 개발자가 로컬 서버에서 build -> build file을 ftp로 EC2에 전송 → ssh로 접속하여 deploy_*_remote.sh 실행
 담당자 | 클라우드 팀 (2명)
@@ -145,12 +146,7 @@
 
 구성 | 설명 | 월간 비용
 -- | -- | --
-BE+FE 서버 | e2-standard-2 ⇒ 하루 8시간 × 30일 + 50GB 디스크($2.60 / 월) | $23.24
-AI 모델 | e2-standard-4 ⇒ 하루 8시간 x 30일 + 50GB 디스크 ($2.60 / 월) | $43.86  
-Cloud SQL (MySQL) | 단일존, db-g1-small ⇒ 하루 8시간 x 30일 | $8.40
-Memorystore for Redis | Basic, M1(1~4GiB) ⇒ 24시간 x 30일 | $35.28
-MongoDB (Atlas) | Atlas M0 | 무료
-총합계 |   | $110.78/월
+BE+FE+AI+DB 서버 | t3.xlarge (4 vCPU / 16GiB) ⇒ 하루 24시간 x 30일 (월 720시간) + gp3 100GB ($9.10 / 월) | $83.98
 
 <br>
 <h2>2.3 배포 시점</h2>
@@ -186,9 +182,24 @@ Shell Script | 배포 자동화
 PM2 | 통합 앱 실행
 Uvicorn | FastAPI 서버 실행
 
+<h3>SFTP vs SCP vs rsync</h3>
+
+항목 | SFTP | SCP | rsync(SSH) | 왜 그런가
+-- | -- | -- | -- | --
+서버 추가 설치 필요 없음 | 5 | 5 | 3 | SFTP/SCP는 SSH만 있으면 가능. rsync는 서버에 rsync 설치가 필요한 경우 많음
+배포 스크립트로 고정된 배포 | 5 | 4 | 3 | SFTP는 here-doc로 업로드 절차를 블록으로 고정하기 쉬움. rsync는 옵션/패턴 결정 필요
+옵션 설계 부담(결정해야 할 것의 수) | 5 | 5 | 2 | rsync는 --delete, --exclude, 권한/심링크 등 선택지가 많아서 초기엔 부담
+실수/사고 리스크(초기 단계) | 4 | 4 | 2 | rsync는 --delete 같은 옵션을 잘못 쓰면 삭제 사고 위험. SFTP/SCP는 복사라서 사고 범위가 비교적 좁음
+팀원이 읽었을 때 직관성 | 5 | 4 | 3 | SFTP는 put 중심이라 직관적. rsync는 옵션을 이해해야 함.
+총점(25점 만점) | 24 | 22 | 13 | -
+
+
+<p>→ 빠른 배포를 위해 가장 간단하게 업로드 자동화를 만들 수 있는 SFTP 선택</p>
+
 <br>
 <h2>3.2 구성도</h2>
-<img width="1866" height="662" alt="image" src="https://github.com/user-attachments/assets/bf27e5cf-59fc-4f14-be4f-91d0548bad23" />
+<img width="1908" height="674" alt="image" src="https://github.com/user-attachments/assets/dff78a1c-c4af-4eb4-a0fa-aee30a4d2ccb" />
+
 
 <br>
 <h3>단계별 담당자</h3>
@@ -210,128 +221,86 @@ Uvicorn | FastAPI 서버 실행
 <h3>초기 설정</h3>
 
 <details>
-<summary>(BE + FE)</summary>
+<summary>setup.sh (BE + FE + AI + DB)</summary>
 <div markdown="1">
 
-    # 1. 공통 사전 준비 (모든 서버 공통)
-    sudo apt update
-    sudo apt install nginx git curl unzip -y
-    
-    # 2. Node.js & PM2 설치 (FE용)
-    # Node.js (LTS)
-    curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
-    sudo apt install -y nodejs
-    
-    # pm2 전역 설치
-    npm install -g pm2
-    
-    # pm2를 시스템 재부팅 시 자동 실행하도록 설정
-    pm2 startup
-    pm2 save
-    
-    # 3. Java (Spring Boot) 실행 준비
-    sudo apt install openjdk-17-jdk -y
-    
-    # 4. PM2 실행 설정 (ecosystem.config.js)
-    
-    module.exports = {
-      apps: [
-        {
-          name: "spring-app",
-          script: "java",
-          args: "-jar app.jar",
-          cwd: "/home/ubuntu/backend",  // JAR 위치
-          interpreter: "",
-          env: {
-            JAVA_OPTS: "-Xms512m -Xmx1024m"
-          }
-        },
-        {
-          name: "next-app",
-          script: "npm",
-          args: "start",
-          cwd: "/home/ubuntu/frontend",  // .next 존재 위치
-          interpreter: "",
-          env: {
-            NODE_ENV: "production"
-          }
-        }
-      ]
-    };
-    
-    cd /home/ubuntu
-    vi ecosystem.config.js
-    pm2 start ecosystem.config.js
-    
-    # 6. pm2 전체 상태 저장
-    pm2 save  # 현재 실행 상태 저장
-    
-    # 7. deploy 
-    vi ./deploy_fe_remote.sh
-    chmod +x ./deploy_fe_remote.sh
-    
-    vi ./deploy_be_remote.sh
-    chmod +x ./deploy_be_remote.sh
-    
-    # 8. nginx 설정
-    sudo systemctl enable nginx
-    sudo systemctl restart nginx
+   ```bash
+   #!/usr/bin/env bash
 
+   # 에러 발생 or 오타 or | 앞쪽 명령어 실패 시 즉시 종료
+   set -euo pipefail
+
+   # 설정 값
+   APP_HOME="/home/ubuntu/app"
+   BE_DIR="$APP_HOME/backend"
+   FE_DIR="$APP_HOME/frontend"
+   AI_DIR="$APP_HOME/ai"
+   SCRIPTS_DIR="$APP_HOME/scripts"
+
+   MYSQL_DB="appdb"
+   MYSQL_USER="appuser"
+
+   echo "1. 기본 패키지 설치"
+   sudo apt update
+   sudo apt install -y \
+     nginx git curl unzip \
+     python3 python3-venv python3-pip \
+     openjdk-17-jdk \
+     ca-certificates gnupg lsb-release
+
+   echo "2. Node.js LTS 설치 + PM2"
+   curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+   sudo apt install -y nodejs
+   sudo npm install -g pm2
+
+   echo "3. 앱 디렉토리 생성"
+   mkdir -p "$BE_DIR" "$FE_DIR" "$AI_DIR" "$SCRIPTS_DIR"
+
+   echo "4. Python venv + FastAPI 설치"
+   python3 -m venv "$AI_DIR/venv"
+   "$AI_DIR/venv/bin/pip" install -U pip
+   "$AI_DIR/venv/bin/pip" install "fastapi" "uvicorn[standard]"
+
+   echo "5. Redis 설치/활성화"
+   sudo apt install -y redis-server
+   sudo systemctl enable redis-server
+   sudo systemctl restart redis-server
+
+   echo "6. MySQL 설치/활성화"
+   sudo apt install -y mysql-server
+   sudo systemctl enable mysql
+   sudo systemctl restart mysql
+
+   echo "7. MongoDB 설치/활성화"
+   if ! command -v mongod >/dev/null 2>&1; then
+     curl -fsSL https://pgp.mongodb.com/server-7.0.asc | \
+       sudo gpg -o /usr/share/keyrings/mongodb-server-7.0.gpg --dearmor
+
+     echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] \
+   https://repo.mongodb.org/apt/ubuntu $(lsb_release -cs)/mongodb-org/7.0 multiverse" | \
+       sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list >/dev/null
+
+     sudo apt update
+     sudo apt install -y mongodb-org
+   fi
+
+   sudo systemctl enable mongod
+   sudo systemctl restart mongod
+
+   echo "8. Nginx 활성화"
+   sudo systemctl enable nginx
+   sudo systemctl restart nginx
+
+   echo "9. PM2 재부팅 자동실행 설정"
+   sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u ubuntu --hp /home/ubuntu
+
+   echo ""
+   echo "== 완료 =="
+   ```
 
 </div>
 </details>
 
-<details>
-<summary>AI</summary>
-<div markdown="1">
-
-    # 필수 패키지 설치
-    sudo apt update
-    sudo apt install python3 python3-pip git curl unzip -y
-    
-    # 가상환경 (선택)
-    python3 -m venv venv
-    source venv/bin/activate
-    
-    # 패키지 설치
-    pip install fastapi uvicorn transformers torch
-    
-    # PM2 설치 (Node 필요)
-    curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
-    sudo apt install -y nodejs
-    npm install -g pm2
-    
-    # PM2 재부팅 연동
-    pm2 startup
-    pm2 save
-    
-    # ecosystem.config.js
-    module.exports = {
-      apps: [
-        {
-          name: "fastapi-app",
-          script: "uvicorn",
-          args: "app.main:app --host 0.0.0.0 --port 8002",
-          cwd: "/home/ubuntu/ai",  // FastAPI 서버 경로
-          interpreter: "python3",
-          env: {
-            ENV: "prod"
-          }
-        }
-      ]
-    };
-    
-    cd /home/ubuntu/
-    vi ecosystem.config.js
-    pm2 start ecosystem.config.js
-    
-    pm2 save  # 현재 실행 상태 저장
-    
-    vi ./deploy_ai_remote.sh
-    chmod +x ./deploy_ai_remote.sh
-    
-</div>
-</details>
     
 <br>
 <h3>배포 사전 체크리스트</h3>
