@@ -29,7 +29,7 @@
 ## 인공지능 AI
 
 ## 클라우드 CL
-- [Big-Bang-방식-수작업-배포-설계] (Big-Bang-방식-수작업-배포-설계)
+- [Big-Bang-방식-수작업-배포-설계](Big-Bang-방식-수작업-배포-설계)
 
 ## 링크
 - [아이데이션](https://www.figma.com/board/aHNfseP6SJvENP2mToQXQy/8%ED%8C%80_%EA%B8%B0%ED%9A%8D%EC%84%9C?node-id=0-1&t=4mFHJVgQpFkZ95FL-1)
