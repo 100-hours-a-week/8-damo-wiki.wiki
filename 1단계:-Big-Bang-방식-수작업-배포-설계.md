@@ -197,10 +197,10 @@
 배포 대상 | 전체 서비스 (프론트엔드 + 백엔드 + AI 서버)
 아키텍처 구성 | AWS 기반 운영 FE + BE + AI + DB(MySQL, MongoDB, Redis)
 서비스 구성 | - BE: Spring Boot <br> - AI: FastAPI |  
-배포 방식 | 개발자가 로컬 서버에서 build -> build file을 ftp로 EC2에 전송 → ssh로 접속하여 deploy_*_remote.sh 실행
+배포 방식 | 개발자가 로컬 서버에서 build -> build file을 sftp로 EC2에 전송 → ssh로 접속하여 deploy_*_remote.sh 실행
 담당자 | 클라우드 팀 (2명)
-평균 소요 시간 | 전체 약 20~30분
-예상 다운타임 | AI 서버 및 BE 서버 재시작 시 소폭 (~3분 이내)
+평균 소요 시간 | 전체 최소 4분
+예상 다운타임 | 전체 최소 4분
 
 <br>
 <h2>2.2 예상 비용</h2>
