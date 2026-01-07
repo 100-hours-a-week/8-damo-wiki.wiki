@@ -12,7 +12,7 @@
 | HTTP Method | 엔드포인트                             | 기능 설명                    |
 | ----------- | ----------------------------------- | ------------------------ |
 | POST        | `/api/v1/recommendations`           | 그룹 선호도 기반 식당 추천 생성       
-| POST        | `/api/v1/classify`                  | 입력된 데이터 기반으로 사용자 특성을 분석
+| POST        | `/api/v2/classify`                  | 입력된 데이터 기반으로 사용자 특성을 분석
 
 
 ## 2. API 입출력 명세(Pydantic Model)
@@ -388,7 +388,7 @@ class GroupData(BaseModel):
 | Request Method | URL                     | FUNCTION_NAME            |
 | -------------- | ----------------------- | ------------------------ |
 | POST           | /api/v1/recommendations | RESTAURANT_RECOMMEND<br> |
-| POST           | /api/v1/classify        | CLASSIFY_STRING          |
+| POST           | /api/v2/classify        | CLASSIFY_STRING          |
 
 
 #### Status Code
