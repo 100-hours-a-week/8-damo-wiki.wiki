@@ -37,7 +37,7 @@ AWS | t4g.large (2 vCPU, 8GiB) | $0.0672/h (Vantage) | $49.06/mo
 GCP | e2-standard-2 (2 vCPU, 8GiB) | $0.075/h (Vantage) | $54.75/mo
 Azure | D2ads v5 (2 vCPU, 8GiB) | $0.103/h (Vantage) | $75.19/mo
 OCI (Oracle Cloud) | Ampere A1 Flex (2 OCPU + 8GB) | $0.032/h (= 2×$0.01 + 8×$0.0015) (Oracle) | $23.36/mo
-Scaleway | POP2-2C-8G (2 vCPU, 8GB) | €0.0735/h (Scaleway) | ~€53.65/mo
+Scaleway | POP2-2C-8G (2 vCPU, 8GB) | €0.0735/h (Scaleway) | €53.65/mo
 
 ### Nginx 선택 이유
 #### 현재 기준 필요한 기능
