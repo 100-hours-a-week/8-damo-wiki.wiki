@@ -15,7 +15,7 @@
 | POST        | `/api/v1/classify`                  | 입력된 데이터 기반으로 사용자 특성을 분석
 
 
-## 2. API 입출력 명세
+## 2. API 입출력 명세(Pydantic Model)
 
 ### 공통스키마(사용자 데이터)
 
@@ -46,7 +46,7 @@ class DislikeType(str, Enum):
     STRONG_SPICES = "STRONG_SPICES"
 ```
 
-#### 기본 공통 스키마
+#### Model
 
 ```python
 class UserData(BaseModel):
@@ -71,31 +71,155 @@ class UserData(BaseModel):
     allergies: List[AllergyType] = Field(default_factory=list, description="알레르기 정보 목록")
     dislikes: List[DislikeType] = Field(default_factory=list, description="비선호 음식 정보 목록")
 ```
+---
+### 공통스키마(회식 데이터)
 
-#### Request 스키마
+#### Enum
+```python
+class DiningStatus(str, Enum):
+    ATTENDANCE_VOTING = "ATTENDANCE_VOTING"
+    RESTAURANT_VOTING = "RESTAURANT_VOTING"
+    CONFIRMED = "CONFIRMED"
+    COMPLETE = "COMPLETE"
+```
+#### Model
+```python
+class DiningData(BaseModel):
+    """회식 데이터 모델"""
+    id: int = Field(..., description="회식 테이블의 PK (snowflake)", example=1234567890)
+    groups_id: int = Field(..., description="그룹 테이블의 PK")
+    dining_date: datetime = Field(..., description="회식 진행 날짜")
+    vote_due_date: datetime = Field(..., description="투표 마감 날짜")
+    budget: int = Field(..., description="회식 진행 예산")
+    status: DiningStatus = Field(..., description="회식의 진행 상태")
+    created_at: datetime = Field(..., description="생성 일시")
+```
+---
+### 추천스키마(요청, 식당 아이템, 응답)
 
 ```python
 class RecommendationRequest(BaseModel):
-    """그룹 추천 요청"""
-   
-class ReasoningRequest(BaseModel):
-   """추천 이유 생성"""
+    """식당 추천 요청"""
+    group_id: str = Field(..., description="회식 그룹 ID")
+    dinner_id: str = Field(..., description="회식 ID")
+    user_data: List[UserData] = Field(..., description="회식에 참여하는 사용자 데이터 목록(list)")
+    dining_data: DiningData = Field(..., description="회식 데이터 목록(dict)")
+    # 리뷰 데이터는 mongoDB에서 직접 조회
+    # review_data: List[ReviewData] = Field(..., description="리뷰 데이터 목록(list)")
+    # 후보 식당 데이터는 mongoDB에서 직접 조회
+    # candidate_restaurants: List[RestaurantData] = Field(..., description="후보 식당 데이터 목록(list)")
 
+class RecommendedItem(BaseModel):
+    """추천 식당 아이템"""
+    restaurant_id: str = Field(..., description="식당 식별자")
+    restaurant_name : str = Field(..., description="식당 이름")
+    reasoning_description: str = Field(..., max_length=500, description="추천 사유")
+    relevance_score: float = Field(..., description="추천 적합도 점수")
+    address: str = Field(..., description="식당 주소")
 
-#### Response 스키마
-
-```python
-
-``` 
-
-class ReviewRequest(BaseModel):
-   """리뷰 데이터"""
+class RecommendationResponse(BaseModel):
+    """식당 추천 응답"""
+    success: bool = Field(..., description="작업 성공 여부")
+    precess_time: float = Field(..., description="서버 프로세스 시간")
+    group_id: str = Field(..., description="회식 그룹 ID")
+    dinner_id: str = Field(..., description="회식 ID")
+    recommendations: List[RecommendedItem] = Field(..., description="추천된 식당 목록(list)")
+    total_count: int = Field(..., ge=0, le=50, description="추천된 식당 목록의 총 개수")
 ```
-
-#### 에러 응답 스키마
-
+---
+### 추천스키마(서비스 리뷰 데이터)
 ```python
+class ReviewData(BaseModel):
+    """리뷰 데이터 모델"""
+    id: int = Field(..., description="리뷰 테이블의 PK (snowflake)", example=1234567890)
+    restaurants_id: int = Field(..., description="식당 테이블 PK")
+    users_id: int = Field(..., description="사용자 테이블 PK")
+    rating: int = Field(..., ge=0, le=5, description="별점 (tinyint)")
+    comment: Optional[str] = Field(None, description="리뷰 상세 내용 (text)")
+    created_at: datetime = Field(..., description="생성 일시")
 
+```
+---
+### 추천스키마(식당 데이터)
+```python
+class RestaurantData(BaseModel):
+    """식당 데이터 모델 (카카오 로컬 API 기반)"""
+    address_name: str = Field(..., description="전체 지번 주소")
+    category_group_code: str = Field(..., description="카테고리 그룹 코드 (예: FD6)")
+    category_group_name: str = Field(..., description="카테고리 그룹 명 (예: 음식점)")
+    category_name: str = Field(..., description="카테고리 이름")
+    distance: str = Field(..., description="중심좌표로부터의 거리 (단위: m)")
+    id: str = Field(..., description="식당 ID")
+    phone: str = Field(..., description="전화번호")
+    place_name: str = Field(..., description="식당 이름")
+    place_url: str = Field(..., description="식당 상세 페이지 URL")
+    road_address_name: str = Field(..., description="전체 도로명 주소")
+    x: str = Field(..., description="X 좌표 (경도, Longitude)")
+    y: str = Field(..., description="Y 좌표 (위도, Latitude)")
+    category_type: str = Field(..., description="카테고리 타입 (예: 음식점)")
+    reviews: List[RestaurantReviewData] = Field(default_factory=list, description="식당 리뷰 목록")
+
+```
+---
+### 추천스키마(식당 리뷰 데이터 - 플랫폼 리뷰)
+```python
+class RestaurantReviewData(BaseModel):
+    """식당별 개별 리뷰 데이터 모델 (크롤링 데이터 등)"""
+    nickname: str = Field(..., description="리뷰어 닉네임")
+    rating: int = Field(..., description="평점")
+    average_rating: int = Field(..., description="리뷰어 평균 평점")
+    follower: int = Field(..., description="리뷰어 팔로워 수")
+    created_at: datetime = Field(..., description="리뷰 생성 일시")
+    content: str = Field(..., description="리뷰 내용")
+    image_url: List[str] = Field(default_factory=list, description="이미지 URL 목록")
+    like: int = Field(..., description="좋아요 수")
+```
+---
+### 특성분석 스키마(요청, 분석 내용, 응답)
+```python
+class ClassifyRequest(BaseModel):
+    """개인 특성 분석 요청"""
+    user_data: UserData = Field(..., description="회식에 참여하는 사용자 데이터")
+    group_data: List[GroupData] = Field(..., description="참여 그룹 데이터(list)")
+    dining_data: List[DiningData] = Field(..., description="회식 데이터(list)")
+    # mongoDB에서 직접 조회
+    # otherCharacteristics: str = Field(..., description="기타 특성")
+
+class ClassifyKeywords(BaseModel):
+    """개인 특성 분석 키워드"""
+    words: str = Field(..., description="키워드")
+    category: str = Field(..., description="키워드 분류 카테고리(음식, 주류, 분위기 등)")
+    sentiment: str = Field(..., description="키워드 감정(긍정, 부정, 중립)")
+
+class ClassifyAnalysis(BaseModel):
+    """개인 특성 분석 내용"""
+    keywords: List[ClassifyKeywords] = Field(..., description="키워드")
+    contents: str = Field(..., max_length=300, description="분석된 내용")
+
+class ClassifyResponse(BaseModel):
+    """개인 특성 분석 응답"""
+    success: bool = Field(..., description="작업 성공 여부")
+    precess_time: float = Field(..., description="서버 프로세스 시간")
+    user_id: int = Field(..., description="회식에 참여하는 사용자 ID")
+    otherCharacteristics: str = Field(..., description="기타 특성")
+    analysis: ClassifyAnalysis = Field(..., description="분석된 내용")
+    created_at: datetime = Field(..., description="생성 일시")
+```
+---
+### 특성분석 스키마(그룹 데이터)
+```python
+class GroupData(BaseModel):
+    """그룹 데이터 모델"""
+    id: int = Field(..., description="그룹 테이블의 PK (snowflake)", example=1234567890)
+    name: str = Field(..., min_length=2, max_length=10, description="그룹 이름 (2-10자, 특수문자/이모지 가능)")
+    introduction: Optional[str] = Field(
+        None, 
+        max_length=30, 
+        pattern=r'^[^\n\r]*$', 
+        description="그룹 소개 (최대 30자, 줄바꿈 불가)"
+    )
+    total_members: int = Field(default=1, ge=1, description="그룹 인원 수")
+    created_at: datetime = Field(..., description="생성 일시")
 ```
 
 ## 3. API 역할 및 연동 관계
