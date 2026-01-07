@@ -552,108 +552,130 @@ cd /home/ubuntu
     </div>
     </details>
         
-2. BE(spring)
-    <details>
-    <summary>BE (local)</summary>
-    <div markdown="1">
-        
-        # === [로컬 PC] deploy_be_local.sh ===
-        # !/bin/bash
-        
-        set -e
-        
-        # 설정
-        SSH_HOST="yourserver.com"          # 예: 34.xxx.xxx.xxx
-        SSH_USER="your_server_user"        # 예: ubuntu 
-        SSH_PORT="22"
-        REMOTE_DIR="/home/ubuntu/backend_temp"
-        
-        JAR_NAME="app.jar"
-        
-        # 1. 로컬 빌드 
-        echo " Spring Boot 프로젝트 빌드 중..."
-        ./gradlew clean build -x test
-        
-        # 2. 전송 폴더 구성 
-        echo " 전송 디렉토리 구성 중..."
-        rm -rf deploy_be
-        mkdir deploy_be
-        cp build/libs/*.jar "deploy_be/$JAR_NAME"
-        
-        # 3. 원격 업로드 폴더 준비 + 기존 파일 정리
-        echo "원격 디렉토리 준비/정리..."
-        ssh -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
-          "mkdir -p '$REMOTE_DIR' && rm -rf '$REMOTE_DIR'/*"
-        
-        # 4. SFTP 업로드 
-        echo "SFTP로 업로드 중..."
-        sftp -P "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" <<EOF
-        put -r deploy_be/* $REMOTE_DIR/
-        bye
-        EOF
-        
-        echo " 업로드 완료. 서버에서 deploy_be_remote.sh를 실행하세요."
+BE(spring)
 
-    </div>
-    </details>
-        
-    <details>
-    <summary>BE (remote)</summary>
-    <div markdown="1">
-        
-        # === [서버] deploy_be_remote.sh ===
-        # !/bin/bash
-        
-        set -e
-        
-        # 설정
-        DEPLOY_DIR="/home/ubuntu/backend"
-        BACKUP_DIR="/home/ubuntu/backend_backup"
-        FTP_TARGET_DIR="/home/ubuntu/backend_temp"
-        JAR_NAME="app.jar"
-        APP_NAME="spring-app"
-        
-        # 기존 앱 종료 
-        echo " 기존 Spring Boot 앱 종료 중..."
-        pm2 stop $APP_NAME || echo " 실행 중인 앱 없음"
-        
-        # 백업 및 교체 
-        echo " 기존 앱 백업 중..."
-        rm -rf $BACKUP_DIR
-        mv $DEPLOY_DIR $BACKUP_DIR || echo " 백업 대상 없음, 스킵"
-        
-        echo " 새 앱 이동 중..."
-        mv $FTP_TARGET_DIR $DEPLOY_DIR
-        
-        # 실행 준비 
-        cd $DEPLOY_DIR
-        chmod +x $JAR_NAME
-        
-        # pm2 재실행 
-        echo " PM2로 Spring Boot 앱 실행..."
-        pm2 restart "$APP_NAME" || pm2 start java --name "$APP_NAME" --cwd "$DEPLOY_DIR" -- -jar "$JAR_NAME"
-        
-        # 헬스체크 
-        echo " 백엔드 헬스체크..."
-        curl -sf http://localhost:8080/actuator/health || {
-          echo " 헬스체크 실패. 롤백합니다."
-          rm -rf $DEPLOY_DIR
-          mv $BACKUP_DIR $DEPLOY_DIR
-          pm2 delete "$APP_NAME"
-          pm2 start /home/ubuntu/ecosystem.config.js --only "$APP_NAME"
-          exit 1
-        }
-        
-        pm2 save
-        
-        # 백업 제거 
-        echo " 배포 성공. 백업 제거"
-        rm -rf $BACKUP_DIR
-        
-        echo " BE 배포 완료"
+<details>
+<summary>BE (local)</summary>
 
-    </div>
-    </details>
+```bash
+# === [로컬 PC] deploy_be_local.sh ===
+#!/bin/bash
+
+set -e
+
+# 설정
+SSH_HOST=13.124.107.88          # 예: 34.xxx.xxx.xxx
+SSH_USER=ubuntu                 # 예: ubuntu
+SSH_PORT="22"
+SSH_KEY="$(cd "$(dirname "$0")" && pwd)/kakao-community-keypair.pem"
+REMOTE_DIR="/home/ubuntu/backend_temp"
+
+JAR_NAME="app.jar"
+
+# 1. 로컬 빌드
+echo " Spring Boot 프로젝트 빌드 중..."
+./gradlew clean build -x test
+
+# 2. 전송 폴더 구성
+echo " 전송 디렉토리 구성 중..."
+rm -rf deploy_be
+mkdir deploy_be
+
+# bootJar만 선택(plain 제외)
+JAR_PATH=$(ls -t build/libs/*.jar | grep -v -- '-plain\.jar$' | head -n 1)
+echo "선택된 JAR: $JAR_PATH"
+cp "$JAR_PATH" "deploy_be/$JAR_NAME"
+
+# 3. 원격 업로드 폴더 준비 + 기존 파일 정리
+chmod 400 "$SSH_KEY"
+ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
+  "mkdir -p '$REMOTE_DIR' && rm -rf '$REMOTE_DIR'/*"
+
+# 4. SFTP 업로드
+sftp -i "$SSH_KEY" -P "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" <<EOF
+put deploy_be/$JAR_NAME $REMOTE_DIR/
+bye
+EOF
+
+echo " 업로드 완료. 서버에서 deploy_be_remote.sh를 실행하세요."
+```
+
+</details>
+        
+<details>
+<summary>BE (remote)</summary>
+
+```bash
+# === [서버] deploy_be_remote.sh ===
+#!/bin/bash
+
+set -e
+
+# 설정
+DEPLOY_DIR="/home/ubuntu/backend"
+BACKUP_DIR="/home/ubuntu/backend_backup"
+FTP_TARGET_DIR="/home/ubuntu/backend_temp"
+JAR_NAME="app.jar"
+APP_NAME="spring-app"
+
+# 기존 앱 종료 
+echo " 기존 Spring Boot 앱 종료 중..."
+pm2 stop $APP_NAME || echo " 실행 중인 앱 없음"
+
+# 기존 앱 백업(삭제하지 않음)
+echo " 기존 앱 백업 중..."
+if [ -d "$DEPLOY_DIR" ]; then
+	rm -rf "$BACKUP_DIR" 
+  mv "$DEPLOY_DIR" "$BACKUP_DIR"
+  echo " 백업 완료: $BACKUP_DIR"
+else
+  echo " 백업 대상 없음, 스킵"
+fi
+
+echo " 새 앱 이동 중..."
+mv $FTP_TARGET_DIR $DEPLOY_DIR
+
+# 실행 준비 
+cd $DEPLOY_DIR
+chmod +x $JAR_NAME
+
+# pm2 재실행 
+echo " PM2로 Spring Boot 앱 실행..."
+pm2 delete "$APP_NAME" || true
+pm2 start java --name "$APP_NAME" --cwd "$DEPLOY_DIR" -- -jar "$DEPLOY_DIR/$JAR_NAME"
+
+echo " 백엔드 헬스체크 대기..."
+MAX_WAIT=60   # 최대 대기(초)
+SLEEP=2
+
+for ((t=0; t<MAX_WAIT; t+=SLEEP)); do
+  if curl -sf http://localhost:8080/actuator/health >/dev/null; then # /localhost:8080
+    echo " 헬스체크 성공"
+    HEALTH_OK=1
+    break
+  fi
+  echo " ...대기 중 (${t}s)"
+  sleep $SLEEP
+done
+
+if [ "${HEALTH_OK:-0}" -ne 1 ]; then
+  echo " 헬스체크 실패(타임아웃). 롤백합니다."
+  cd /home/ubuntu
+  rm -rf "$DEPLOY_DIR"
+  mv "$BACKUP_DIR" "$DEPLOY_DIR"
+  pm2 delete "$APP_NAME" || true
+  pm2 start java --name "$APP_NAME" --cwd "$DEPLOY_DIR" -- -jar "$DEPLOY_DIR/$JAR_NAME"
+  pm2 save
+  exit 1
+fi
+
+pm2 save
+
+echo " BE 배포 완료"
+```
+
+</div>
+</details>
         
 3. AI(fastapi)
     <details>
