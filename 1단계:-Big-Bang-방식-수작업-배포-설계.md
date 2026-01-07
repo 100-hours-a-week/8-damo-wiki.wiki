@@ -447,110 +447,158 @@ cd /home/ubuntu
 
 - 로컬 빌드, 서버로 산출물 전송 `deploy_X_local.sh`
 - 서버 실행 `deploy_X_remote.sh`
-1. FE(react | next.js + nginx)
-    <details>
-    <summary>FE (local)</summary>
-    <div markdown="1">
-        
-        # === [로컬 PC] deploy_local.sh ===
-        # !/bin/bash
-        
-        set -e
-        
-        # 설정 
-        SSH_HOST="yourserver.com"          # 예: 34.xxx.xxx.xxx
-        SSH_USER="your_server_user"
-        SSH_PORT="22"
-        REMOTE_DIR="/home/ubuntu/frontend_temp"
-        
-        # 1. 로컬 빌드 (선택)
-        echo "Next.js 빌드 시작..."
-        npm ci
-        npm run build
-        
-        # 2. 전송 폴더 구성
-        echo "전송 디렉토리 구성 중..."
-        rm -rf deploy_fe
-        mkdir deploy_fe
-        cp -r .next public package.json package-lock.json deploy_fe/
-        
-        # 3. 원격 업로드 폴더 준비 + 기존 파일 정리
-        echo "원격 디렉토리 준비/정리..."
-        ssh -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
-          "mkdir -p '$REMOTE_DIR' && rm -rf '$REMOTE_DIR'/*"
-        
-        # 4. SFTP 업로드
-        echo "SFTP로 업로드 중..."
-        sftp -P "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" <<EOF
-        put -r deploy_fe/* $REMOTE_DIR/
-        bye
-        EOF
-        
-        echo "업로드 완료. 서버에서 배포 스크립트를 실행하세요."
-        
-    </div>
-    </details>
+
+FE(next.js)
+<details>
+<summary>FE (local)</summary>
+
+```bash
+# === [로컬 PC] deploy_fe_local.sh ===
+#!/bin/bash
+
+set -e
+
+# 설정
+SSH_HOST=13.124.107.88          # 예: 34.xxx.xxx.xxx
+SSH_USER=ubuntu
+SSH_PORT="22"
+SSH_KEY="$(cd "$(dirname "$0")" && pwd)/kakao-community-keypair.pem"
+REMOTE_DIR="/home/ubuntu/frontend_temp"
+
+# 1. 로컬 빌드 (선택)
+echo "Next.js 빌드 시작..."
+npm ci
+npm run build
+
+# (선택) 용량 줄이기: prod에 거의 불필요한 캐시 제거
+rm -rf .next/cache || true
+
+# 2. 전송 폴더 구성
+echo "전송 디렉토리 구성 중..."
+rm -rf deploy_fe
+mkdir deploy_fe
+cp -r .next public package.json package-lock.json deploy_fe/
+
+# (있으면 권장) Next 설정 파일도 같이
+[ -f "next.config.js" ] && cp next.config.js deploy_fe/ || true
+[ -f "next.config.mjs" ] && cp next.config.mjs deploy_fe/ || true
+
+# 3. 원격 업로드 폴더 준비 + 기존 파일 정리
+echo "원격 디렉토리 준비/정리..."
+chmod 400 "$SSH_KEY"
+ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
+  "mkdir -p '$REMOTE_DIR' && rm -rf '$REMOTE_DIR'/*"
+
+
+# 4. SFTP 업로드
+echo "SFTP로 업로드 중..."
+sftp -i "$SSH_KEY" -P "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" <<EOF
+put -r deploy_fe/* $REMOTE_DIR/
+put -r deploy_fe/.next $REMOTE_DIR/
+bye
+EOF
+
+echo "업로드 완료. 서버에서 배포 스크립트를 실행하세요."
+```
+
+</details>
     
-    <details>    
-    <summary>FE (remote)</summary>
-    <div markdown="1">
-        
-        # === [서버] deploy_remote.sh ===
-        #!/bin/bash
-        
-        set -e
-        
-        # 설정
-        FTP_TARGET_DIR="/home/ubuntu/frontend_temp"
-        DEPLOY_DIR="/home/ubuntu/frontend"
-        BACKUP_DIR="/home/ubuntu/frontend_backup"
-        APP_NAME="next-app"
-        
-        # 기존 버전 백업
-        echo " 기존 버전 백업..."
-        rm -rf $BACKUP_DIR
-        mv $DEPLOY_DIR $BACKUP_DIR || echo "기존 버전 없음"
-        
-        # 새 버전 적용
-        echo " 새 버전 적용..."
-        mv $FTP_TARGET_DIR $DEPLOY_DIR || {
-          echo " 디렉토리 이동 실패. 롤백합니다."
-          rm -rf $DEPLOY_DIR
-          mv $BACKUP_DIR $DEPLOY_DIR
-          exit 1
-        }
-        
-        # 의존성 설치 
-        echo " 의존성 설치..."
-        cd $DEPLOY_DIR
-        npm install --production
-        
-        # 앱 재시작 
-        echo " 앱 재시작..."
-        pm2 restart $APP_NAME || pm2 start npm --name $APP_NAME -- start
-        
-        # 헬스 체크
-        echo " 헬스 체크..."
-        curl -sf http://localhost:3000 || {
-          echo " 헬스 체크 실패. 롤백합니다."
-          rm -rf $DEPLOY_DIR
-          mv $BACKUP_DIR $DEPLOY_DIR
-          pm2 delete "$APP_NAME"
-          pm2 start /home/ubuntu/ecosystem.config.js --only "$APP_NAME"
-        
-          exit 1
-        }
-        
-        pm2 save
-        
-        # 백업 정리
-        echo " 배포 성공. 백업 제거"
-        rm -rf $BACKUP_DIR
-        
-        echo " FE 배포 완료"
-        
-    </div>
-    </details>
+<details>    
+<summary>FE (remote)</summary>
+
+```bash
+# === [서버] deploy_fe_remote.sh ===
+#!/bin/bash
+
+set -e
+
+# ===== 설정 =====
+DEPLOY_DIR="/home/ubuntu/frontend"
+BACKUP_DIR="/home/ubuntu/frontend_backup"
+FTP_TARGET_DIR="/home/ubuntu/frontend_temp"
+APP_NAME="next-app"
+PORT=3000
+MAX_WAIT=60
+SLEEP=2
+
+echo "🚀 FE 배포 시작"
+
+# (선택) nvm 쓰는 서버면 npm/node 경로 잡히게
+if [ -s "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh"
+fi
+
+# 1) 기존 앱 종료
+echo "🛑 기존 Next 앱 종료 중..."
+pm2 stop "$APP_NAME" || echo "실행 중인 앱 없음"
+
+# 2) 기존 앱 백업(삭제하지 않음)
+echo " 기존 앱 백업 중..."
+if [ -d "$DEPLOY_DIR" ]; then
+	rm -rf "$BACKUP_DIR" 
+  mv "$DEPLOY_DIR" "$BACKUP_DIR"
+  echo " 백업 완료: $BACKUP_DIR"
+else
+  echo " 백업 대상 없음, 스킵"
+fi
+
+echo "📦 새 버전 적용 중..."
+mv "$FTP_TARGET_DIR" "$DEPLOY_DIR"
+
+# 3) 의존성 설치(운영용)
+echo "📦 의존성 설치 중..."
+cd "$DEPLOY_DIR"
+
+# package-lock.json을 같이 올렸으니 ci 권장 (dev 제외)
+if [ -f "package-lock.json" ]; then
+  npm ci --omit=dev
+else
+  npm install --omit=dev
+fi
+
+# 4) PM2 재실행
+echo "🔁 PM2로 Next 앱 실행..."
+pm2 delete "$APP_NAME" || true
+# npm start가 next start여야 함 (package.json의 scripts.start 확인)
+pm2 start npm --name "$APP_NAME" --cwd "$DEPLOY_DIR" -- start -- -p "$PORT"
+
+# 5) 헬스체크
+echo "🩺 FE 헬스체크 대기..."
+HEALTH_OK=0
+for ((t=0; t<MAX_WAIT; t+=SLEEP)); do
+  if curl -sf "http://localhost:${PORT}/" >/dev/null; then
+    echo "✅ 헬스체크 성공"
+    HEALTH_OK=1
+    break
+  fi
+  echo " ...대기 중 (${t}s)"
+  sleep "$SLEEP"
+done
+
+# 6) 실패 시 롤백
+if [ "$HEALTH_OK" -ne 1 ]; then
+  echo "❌ 헬스체크 실패(타임아웃). 롤백합니다."
+
+  cd /home/ubuntu
+  rm -rf "$DEPLOY_DIR"
+  mv "$BACKUP_DIR" "$DEPLOY_DIR"
+
+  pm2 delete "$APP_NAME" || true
+  pm2 start npm --name "$APP_NAME" --cwd "$DEPLOY_DIR" -- start -- -p "$PORT"
+  pm2 save
+  exit 1
+fi
+
+pm2 save
+
+# 7) 성공 시 백업 제거
+echo "🧹 배포 성공. 백업 제거"
+rm -rf "$BACKUP_DIR"
+
+echo "✅ FE 배포 완료"
+```
+
+</details>
         
 BE(spring)
 
@@ -677,98 +725,117 @@ echo " BE 배포 완료"
 </div>
 </details>
         
-3. AI(fastapi)
-    <details>
-    <summary>AI (local)</summary>
-    <div markdown="1">
+AI(fastapi)
+<details>
+<summary>AI (local)</summary>
+
+```bash
+# === [로컬 PC] deploy_ai_local.sh ===
+# !/bin/bash
+
+set -e
+
+# 설정 
+SSH_HOST="server"          # 예: 34.xxx.xxx.xxx
+SSH_USER="ubuntu"
+SSH_PORT="22"
+SSH_KEY="~/.ssh/aws/ai-key.pem    # key 위치
+REMOTE_DIR="/home/ubuntu/ai-temp"
+
+# 1. 로컬 파일 준비 
+echo " 전송 디렉토리 구성 중..."
+rm -rf deploy_ai
+mkdir deploy_ai
+cp -r app.py deploy_ai/
+cp -r deploy_ai_remote.sh deploy_ai/
+cp -r ecosystem.ai.config.js deploy_ai/
+
+# 2. 원격 업로드 폴더 준비 + 기존 파일 정리
+echo "원격 디렉토리 준비/정리..."
+ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
+  "mkdir -p '$REMOTE_DIR' && rm -rf '$REMOTE_DIR'/*"
+
+# 3. SFTP 업로드 
+echo "SFTP로 업로드 중..."
+sftp -i "$SSH_KEY" -P "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" <<EOF
+put -r deploy_ai/* $REMOTE_DIR/
+bye
+EOF
+
+echo " 업로드 완료. 서버에서 배포 스크립트를 실행하세요."
+```
+
+</details>
         
-        # === [로컬 PC] deploy_ai_local.sh ===
-        # !/bin/bash
-        
-        set -e
-        
-        # 설정 
-        SSH_HOST="yourserver.com"          # 예: 34.xxx.xxx.xxx
-        SSH_USER="your_server_user"
-        SSH_PORT="22"
-        REMOTE_DIR="/home/ubuntu/ai-temp"
-        
-        # 1. 로컬 파일 준비 
-        echo " 전송 디렉토리 구성 중..."
-        rm -rf deploy_ai
-        mkdir deploy_ai
-        cp -r app.py requirements.txt deploy_ai/
-        
-        # 2. 원격 업로드 폴더 준비 + 기존 파일 정리
-        echo "원격 디렉토리 준비/정리..."
-        ssh -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
-          "mkdir -p '$REMOTE_DIR' && rm -rf '$REMOTE_DIR'/*"
-        
-        # 3. SFTP 업로드 
-        echo "SFTP로 업로드 중..."
-        sftp -P "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" <<EOF
-        put -r deploy_ai/* $REMOTE_DIR/
-        bye
-        EOF
-        
-        echo " 업로드 완료. 서버에서 배포 스크립트를 실행하세요."
-        
-    </div>
-    </details>
-        
-    <details>
-    <summary>AI (remote)</summary>
-    <div markdown="1">
-        
-        # === [서버] deploy_ai_remote.sh ===
-        # !/bin/bash
-        set -e
-        
-        # 설정
-        DEPLOY_DIR="/home/ubuntu/ai-server"
-        BACKUP_DIR="/home/ubuntu/ai-backup"
-        FTP_TARGET_DIR="/home/ubuntu/ai-temp"
-        APP_NAME="fastapi-app"
-        
-        # 기존 버전 백업 
-        echo " 이전 버전 백업 중..."
-        rm -rf "$BACKUP_DIR"
-        mv "$DEPLOY_DIR" "$BACKUP_DIR" || echo "⚠️ 이전 버전 없음"
-        
-        # 새 파일 반영 
-        echo " 새 파일 적용 중..."
-        mv "$FTP_TARGET_DIR" "$DEPLOY_DIR"
-        cd "$DEPLOY_DIR"
-        
-        # 의존성 설치 
-        echo " requirements.txt 설치..."
-        pip install -r requirements.txt
-        
-        # PM2 재실행 (restart 우선, 없으면 start) 
-        echo " PM2 프로세스 재시작..."
-        pm2 restart "$APP_NAME" || pm2 start /home/ubuntu/ecosystem.ai.config.js --only "$APP_NAME"
-        
-        # 헬스체크 
-        echo " AI 서버 헬스체크 중..."
-        curl -sf http://localhost:8000/health || {
-          echo " 헬스체크 실패 → 롤백 중..."
-          rm -rf "$DEPLOY_DIR"
-          mv "$BACKUP_DIR" "$DEPLOY_DIR"
-          pm2 delete "$APP_NAME"
-          pm2 start /home/ubuntuecosystem.config.js --only "$APP_NAME"
-          exit 1
-        }
-        
-        pm2 save
-        
-        # 백업 제거
-        echo " 성공 → 백업 제거"
-        rm -rf "$BACKUP_DIR"
-        
-        echo " AI 서버 배포 완료"
-        
-    </div>
-    </details>
+<details>
+<summary>AI (remote)</summary>
+
+```bash
+# === [서버] deploy_ai_remote.sh ===
+# !/bin/bash
+set -e
+
+# 설정
+DEPLOY_DIR="/home/ubuntu/ai-server"
+BACKUP_DIR="/home/ubuntu/ai-backup"
+FTP_TARGET_DIR="/home/ubuntu/ai-temp"
+APP_NAME="fastapi-app"
+ECOSYSTEM="/home/ubuntu/ai-server/ecosystem.ai.config.js"
+
+# 기존 버전 백업 
+echo " 이전 버전 백업 중..."
+mkdir -p "$BACKUP_DIR"
+rm -rf "$BACKUP_DIR"/*
+if [ -d "$DEPLOY_DIR" ]; then
+  mv "$DEPLOY_DIR"/* "$BACKUP_DIR"
+  cd "$DEPLOY_DIR"
+  ls
+  cd /home/ubuntu
+else
+  echo "이전 버전 없음"
+fi
+
+# 새 파일 반영 
+echo " 새 파일 적용 중..."
+mv "$FTP_TARGET_DIR"/* "$DEPLOY_DIR"
+cd "$DEPLOY_DIR"
+
+# PM2 재실행 (restart 우선, 없으면 start) 
+echo " PM2 프로세스 재시작..."
+pm2 restart "$APP_NAME" || pm2 start "$ECOSYSTEM" --only "$APP_NAME"
+
+# 헬스체크 
+echo " AI 서버 헬스체크 중..."
+
+ok=0
+for i in $(seq 1 10); do
+  if curl -sf http://localhost:8000/ >/dev/null; then
+    ok=1
+    break
+  fi
+  sleep 1
+done
+
+if [ "$ok" -ne 1 ]; then
+  echo " 헬스체크 실패 → 롤백 중..."
+  cd /home/ubuntu
+  rm -rf "$DEPLOY_DIR"/*
+  mv "$BACKUP_DIR"/* "$DEPLOY_DIR" || true
+  pm2 delete "$APP_NAME" || true
+  pm2 start "$ECOSYSTEM" --only "$APP_NAME"
+  exit 1
+fi
+
+pm2 save
+
+# 백업 제거
+echo " 성공 → 백업 제거"
+rm -rf "$BACKUP_DIR"
+
+echo " AI 서버 배포 완료"
+```
+
+</details>
         
 <br>
 <h3>롤백</h3>
