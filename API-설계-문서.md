@@ -235,8 +235,8 @@ class ReviewRequest(BaseModel):
 }
 ```
 
-
 **Response (200 OK)**:
+
 ```json
 {
   "groupId": "group_12345",
