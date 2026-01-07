@@ -104,15 +104,16 @@
 <li>현행 빅뱅 배포는 프론트엔드, 백엔드, AI 서비스를 한 번에 배포하는 구조로, 전체 배포에 평균 20~30분이 소요</li>
 <li>구성요소 별 배포 예상 시간
 <ul>
-<li>프론트엔드: 8~10분(의존성 설치 및 빌드 포함)</li>
-<li>백엔드: 8~ 10분(코드량 증가로 점차 증가 예정)</li>
-<li>AI 서비스: 7~ 10분(Python 환경 설정 영향)</li>
+<li>프론트엔드(Next): 3분</li>
+<li>백엔드(Spring): 30초</li>
+<li>AI(FastAPI): 15초</li>
+<li>전체 빌드 + 배포: 약 4분</li>
+<li>git pull 과정 + 헬스 체크 최대(1분) + 추후 서비스 규모가 커질 경우 빌드 + 배포 시간 증가 가능.</li>
 </ul>
 </li>
-<li>또 배포 과정에서 서비스 전환이 수동으로 이뤄져 평균 20~30분 동안 전체 서비스 접근이 불가능한 다운타임이 발생</li>
+<li>배포 과정에서 서비스 전환이 수동으로 이뤄져 최소 약 4분 동안 전체 서비스 접근이 불가능한 다운타임이 발생</li>
 <li>이로 인해 배포를 자주 수행하기 어렵고, 기능 개선, 버그 수정의 피드백 사이클이 길어져 전체 개발 효율이 저하</li>
 </ul>
-<br>
 <h3>품질·안정성 리스크(인적 오류/롤백)</h3>
 <ul>
 <li>수작업 기반 배포는 절차가 길고 단계가 많아 인적 오류 가능성 존재
@@ -283,15 +284,15 @@ Uvicorn | FastAPI 서버 실행
 <br>
 <h3>단계별 담당자</h3>
 
-단계 | 작업 내용 | 담당자 | 사용 도구 | 예상 소요 시간
+단계 | 작업 내용 | 담당자 | 사용 도구 | 예상 최소 소요 시간
 -- | -- | -- | -- | --
-1 | Spring Boot .jar 빌드 | nyne.goo | IntelliJ, Gradle (./gradlew clean build) | 약 2분
+1 | Spring Boot .jar 빌드 | nyne.goo | IntelliJ, Gradle (./gradlew clean build) | 약 30초
 2 | React 정적 파일 빌드 (dist/) | nyne.goo | VSCode, Node/npm (npm ci && npm run build) | 약 1분
-3 | Fast API .py 파일 준비 | jayden.seo | Git + requirements 설치 | 약 1~2분
-4 | .jar, dist/ 파일을 서버에 업로드 | nyne.goo | SFTP | 약 3분
-5 | .py 파일을 서버에 업로드 | jayden.seo | SFTP | 약 2분
-6 | SSH 접속 및 기존 프로세스 종료 | nyne.goo, jayden.seo | SSH, pm2, systemd (필요 시 kill) | 약 1분
-7 | Spring, React, FastAPI 새 버전 실행 | nyne.goo, jayden.seo | java -jar, uvicorn app.main:app, systemctl reload | 약 2분
+3 | Fast API .py 파일 준비 | jayden.seo | Git + requirements 설치 | 약 10초
+4 | .jar, dist/ 파일을 서버에 업로드 | nyne.goo | SFTP | 약 10초
+5 | .py 파일을 서버에 업로드 | jayden.seo | SFTP | 약 10초
+6 | SSH 접속 및 기존 프로세스 종료 | nyne.goo, jayden.seo | SSH, pm2, systemd (필요 시 kill) | 약 20초
+7 | Spring, React, FastAPI 새 버전 실행 | nyne.goo, jayden.seo | java -jar, uvicorn app.main:app, systemctl reload | 약 20초
 8 | 브라우저를 통해 정상 작동 확인 (UI & API) | nyne.goo, jayden.seo | Chrome, Postman 등 | 약 2~3분
 9 | 로그 모니터링 및 에러 확인 | nyne.goo, jayden.seo | pm2 logs, journalctl | 필요 시 진행
 
