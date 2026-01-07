@@ -223,6 +223,86 @@ class GroupData(BaseModel):
 ```
 
 ## 3. API 역할 및 연동 관계
+```
+USER
+  ↕
+Frontend (React/Next.js)
+  ↕
+Backend (Spring Boot)
+  ├─→ ML API Server (FastAPI)
+  │   ├─→ /api/v1/recommendations (식당 추천)
+  │   └─→ /api/v1/classify (특성 분석)
+  ├─→ MySQL (사용자, 그룹, 회식 데이터)
+  └─→ MongoDB (리뷰, 식당, 특성 데이터)
+```
+API 역할 및 책임
+1. Recommendations API (POST /api/v1/recommendations)
+
+주요 기능: 그룹 회식을 위한 식당 추천
+
+핵심 역할:
+
+- 그룹원들의 알레르기, 비선호 음식 필터링
+- 회식 예산 및 날짜 고려
+- 과거 리뷰 데이터 기반 선호도 분석
+- 후보 식당 중 최적 매칭 계산
+- 추천 사유 자동 생성
+
+입력 데이터:
+
+- 사용자 데이터 (알레르기, 비선호 음식)
+- 회식 데이터 (예산, 날짜, 상태)
+- 리뷰 데이터 (MongoDB에서 조회)
+- 후보 식당 데이터 (MongoDB에서 조회)
+
+출력 데이터:
+
+- 추천 식당 목록 (최대 50개)
+- 각 식당별 적합도 점수
+- 추천 사유 설명
+- 처리 시간
+
+연동 관계:
+
+- Backend → ML API: 추천 요청 전송
+- ML API → MongoDB: 리뷰 및 식당 데이터 조회
+- ML API → Backend: 추천 결과 반환
+- Backend → Frontend: 최종 추천 목록 표시
+
+
+2. Classify API (POST /api/v1/classify)
+
+주요 기능: 사용자 개인 특성 분석 및 키워드 추출
+
+핵심 역할:
+
+- 사용자가 입력한 자유 텍스트(기타 특성) 분석
+- 그룹 참여 이력 및 회식 패턴 분석
+- 선호도 키워드 자동 추출 (음식, 주류, 분위기 등)
+- 감성 분석 (긍정/부정/중립)
+- 개인화된 특성 프로필 생성
+
+입력 데이터:
+
+- 사용자 데이터 (기본 정보)
+- 참여 그룹 데이터 목록
+- 회식 이력 데이터 목록
+- 기타 특성 텍스트 (MongoDB에서 조회)
+
+출력 데이터:
+
+- 추출된 키워드 목록 (카테고리별)
+- 각 키워드의 감성 (긍정/부정/중립)
+- 분석된 특성 요약 (최대 300자)
+- 처리 시간
+
+연동 관계:
+
+- Backend → ML API: 특성 분석 요청 전송
+- ML API → MongoDB: 사용자 기타 특성 텍스트 조회
+- ML API → Backend: 분석 결과 반환
+- Backend → MongoDB: 분석 결과 저장
+- Backend → Frontend: 사용자 프로필에 반영
 
 
 ## 4. API 호출 및 응답 예시
