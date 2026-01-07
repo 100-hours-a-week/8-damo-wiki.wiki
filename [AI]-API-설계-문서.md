@@ -12,68 +12,64 @@
 | HTTP Method | 엔드포인트                             | 기능 설명                    |
 | ----------- | ----------------------------------- | ------------------------ |
 | POST        | `/api/v1/recommendations`           | 그룹 선호도 기반 식당 추천 생성       
-| POST        | `/api/v1/classify`                  | 사용자 특이사항의 감성 분석 및 키워드 
+| POST        | `/api/v1/classify`                  | 입력된 데이터 기반으로 사용자 특성을 분석
 
 
 ## 2. API 입출력 명세
 
-### 스키마 구조
+### 공통스키마(사용자 데이터)
 
 #### Enum
 ```python
+class AllergyType(str, Enum):
+    LEGUMES = "LEGUMES"
+    NUTS = "NUTS"
+    SHELLFISH = "SHELLFISH"
+    FISH = "FISH"
+    GRAINS = "GRAINS"
+    MILK = "MILK"
+
 class Gender(str, Enum):
-    """성별"""
-    MALE = "male"
-    FEMALE = "female"
-    OTHER = "other"
+    MALE = "MALE"
+    FEMALE = "FEMALE"
 
-class Sentiment(str, Enum):
-    """감성 분석 결과"""
-    POSITIVE = "positive"
-    NEGATIVE = "negative"
+class AgeGroup(str, Enum):
+    TWENTIES = "TWENTIES"
+    THIRTIES = "THIRTIES"
+    FORTIES = "FORTIES"
+    FIFTIES_PLUS = "FIFTIES_PLUS"
 
-class KeywordCategory(str, Enum):
-    """키워드 카테고리"""
-    PREFERENCE = "preference"
-    DISLIKE = "dislike"
-    BEVERAGE = "beverage"
-    COOKING_METHOD = "cooking_method"
-    SPICE_LEVEL = "spice_level"
-
-class ServiceStatus(str, Enum):
-    """서비스 상태"""
-    HEALTHY = "healthy"
-    DEGRADED = "degraded"
-    DOWN = "down"
-
+class DislikeType(str, Enum):
+    SEAFOOD = "SEAFOOD"
+    OFFAL = "OFFAL"
+    RAW = "RAW"
+    STRONG_SPICES = "STRONG_SPICES"
 ```
 
 #### 기본 공통 스키마
 
 ```python
-class UserAttributes(BaseModel):
-    """사용자 속성 정보 (공통)"""
-    userId: int = Field(..., description="사용자 ID", ge=1)
-    gender: Gender = Field(..., description="성별")
-    age: int = Field(..., description="나이", ge=1, le=120)
-    allergies: List[str] = Field(default_factory=list, description="알레르기 목록")
-    dislike: List[str] = Field(default_factory=list, description="기피 음식 목록")
-    extra: str = Field(default="", description="추가 특이사항 및 선호도")
-
-class GroupAttributes(BaseModel):
-    """그룹 속성 (여러 사용자 포함)"""
-    groupId: str = Field(..., description="그룹 ID")
-    groupAttributes: List[UserAttributes] = Field(
+class UserData(BaseModel):
+    """사용자 데이터 모델(사용자 특이사항은 별도의 mongoDB에서 조회)"""
+    id: int = Field(..., description="사용자 테이블의 PK (snowflake)", example=123456789)
+    email: str = Field(..., max_length=100, description="소셜 가입 계정 이메일")
+    password: Optional[str] = Field(None, max_length=255, description="SHA256 암호화된 비밀번호")
+    nickname: str = Field(
         ..., 
-        min_items=1, 
-        description="그룹 구성원 속성 목록"
+        min_length=1, 
+        max_length=10, 
+        pattern=r'^[^\s!@#$%^&*(),.?":{}|<>]*$',
+        description="닉네임 (1-10자, 공백 및 특수문자 금지)"
     )
-
-class StoreInfo(BaseModel):
-    """식당 정보"""
-
-class GroupInfo(BaseModel):    
-
+    gender: Gender = Field(..., description="성별 (MALE, FEMALE)")
+    age_group: AgeGroup = Field(..., description="연령대")
+    is_push_notification_allowed: bool = Field(default=False, description="푸시 알림 허용 여부")
+    created_at: datetime = Field(..., description="생성 일시")
+    updated_at: datetime = Field(..., description="수정 일시")
+    withdraw_at: Optional[datetime] = Field(None, description="사용자 탈퇴 일시")
+    is_withdraw: bool = Field(default=False, description="탈퇴 여부")
+    allergies: List[AllergyType] = Field(default_factory=list, description="알레르기 정보 목록")
+    dislikes: List[DislikeType] = Field(default_factory=list, description="비선호 음식 정보 목록")
 ```
 
 #### Request 스키마
