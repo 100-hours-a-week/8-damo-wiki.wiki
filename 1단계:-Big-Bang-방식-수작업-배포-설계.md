@@ -199,7 +199,7 @@
 서비스 구성 | - BE: Spring Boot <br> - AI: FastAPI |  
 배포 방식 | 개발자가 로컬 서버에서 build -> build file을 sftp로 EC2에 전송 → ssh로 접속하여 deploy_*_remote.sh 실행
 담당자 | 클라우드 팀 (2명)
-평균 소요 시간 | 전체 최소 4분
+평균 소요 시간 | 전체 20분
 예상 다운타임 | 전체 최소 4분
 
 <br>
