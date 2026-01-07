@@ -714,29 +714,36 @@ cd /home/ubuntu
 <br>
 <h3>롤백</h3>
 
-배포 시 기존의 폴더에 있던 파일을 백업 폴더로 이동시킵니다. 
+배포 과정에서 기존의 폴더에 있던 파일을 백업 폴더로 이동시킵니다. 
 
-정상 실행 시 백업 폴더를 삭제하고, 헬스체크 실패 시 백업 폴더를 기반으로 재 실행합니다.
+새롭게 배포가 진행되었을 때, 2초 단위로 헬스체크를 진행합니다. 
+
+MAX_WAIT(60초)이 지나도 헬스체크가 성공하지 않는다면 실패 처리하고 롤백을 진행합니다.
+
+정상 실행 시 백업 폴더를 삭제하고, 헬스체크 실패 시 백업 폴더를 기반으로 재실행합니다.
 
 ```bash
-# 헬스체크 
-echo " AI 서버 헬스체크 중..."
-curl -sf http://localhost:8000/health || {
-  echo " 헬스체크 실패 → 롤백 중..."
+#헬스 체크 - BE 예시
+for ((t=0; t<MAX_WAIT; t+=SLEEP)); do
+  if curl -sf http://localhost:8080/actuator/health >/dev/null; then 
+    echo " 헬스체크 성공"
+    HEALTH_OK=1
+    break
+  fi
+  echo " ...대기 중 (${t}s)"
+  sleep $SLEEP
+done
+
+if [ "${HEALTH_OK:-0}" -ne 1 ]; then
+  echo " 헬스체크 실패(타임아웃). 롤백합니다."
+  cd /home/ubuntu
   rm -rf "$DEPLOY_DIR"
   mv "$BACKUP_DIR" "$DEPLOY_DIR"
-  pm2 delete "$APP_NAME"
-  pm2 start /home/ubuntu/ecosystem.config.js --only "$APP_NAME"
+  pm2 delete "$APP_NAME" || true
+  pm2 start java --name "$APP_NAME" --cwd "$DEPLOY_DIR" -- -jar "$DEPLOY_DIR/$JAR_NAME"
+  pm2 save
   exit 1
-}
-
-pm2 save
-
-# 백업 제거
-echo " 성공 → 백업 제거"
-rm -rf "$BACKUP_DIR"
-
-echo " AI 서버 배포 완료"
+fi
 ```
 
 <br>
