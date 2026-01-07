@@ -110,7 +110,7 @@ class ReviewRequest(BaseModel):
 
 ## 4. API 호출 및 응답 예시
 
-엔드포인트 : `POST /api/v1/recommendations`
+#### 엔드포인트 : `POST /api/v1/recommendations`
 
 기능 : 그룹원들의 알레르기, 비선호 음식, 예산, 선호도 등을 분석하여 최적의 식당을 추천
 
@@ -172,7 +172,7 @@ class ReviewRequest(BaseModel):
 }
 ```
 
-**엔드포인트**: `POST /api/v1/recommendations/reasoning`
+#### **엔드포인트**: `POST /api/v1/recommendations/reasoning`
 
 **기능**: 특정 식당이 해당 그룹에게 추천된 이유를 자연어로 생성
 
