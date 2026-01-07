@@ -235,50 +235,153 @@ class GroupData(BaseModel):
 **Request Body**:
 ```json
 {
-  "groupId": "string",
-  "diningId": "string",
-  "reservationDate": "2025-01-15T19:00:00+09:00",
-  "budget": "integer",
-  "participantCount": "integer",
-  "groupAttributes": [
+  "user_data": [
     {
-      "userId": "integer",
-      "gender": "string",  // "male" | "female"
-      "age": "string",
-      "allergies": ["string"],  // 빈 배열 가능
-      "dislike": ["string"],    // 빈 배열 가능
-      "extra": "string"         // 추가 특이사항
+      "id": "integer",
+      "email": "string",
+      "password": "string",
+      "nickname": "string",
+      "gender": "string",  // "MALE" | "FEMALE" | "OTHER"
+      "age_group": "string",  // "TEENS" | "TWENTIES" | "THIRTIES" | "FORTIES" | "FIFTIES" | "SIXTIES_PLUS"
+      "is_push_notification_allowed": "boolean",
+      "created_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+      "updated_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+      "withdraw_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ) or null
+      "is_withdraw": "boolean",
+      "allergies": ["string"],  // 예: ["LEGUMES", "SEAFOOD", "DAIRY"]
+      "dislikes": ["string"]    // 예: ["SEAFOOD", "SPICY"]
     }
-  ]
+  ],
+  "review_data": [
+    {
+      "id": "integer",
+      "restaurants_id": "integer",
+      "users_id": "integer",
+      "rating": "integer",  // 1-5
+      "comment": "string",
+      "created_at": "string"  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+    }
+  ],
+  "dining_data": {
+    "id": "integer",
+    "groups_id": "integer",
+    "dining_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+    "vote_due_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+    "budget": "integer",
+    "status": "string",  // "ATTENDANCE_VOTING" | "RESTAURANT_VOTING" | "CONFIRMED" | "COMPLETED"
+    "created_at": "string"  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+  }
 }
 ```
 
 **Request 예시**:
 ```json
 {
-  "groupId": "group_1",
-  "dinnerId": "dining_1",
-  "reservationDate": "2025-01-15T19:00:00+09:00",
-  "budget": "100000",
-  "participantCount": "2",
-  "groupAttributes": [
+  "user_data": [
     {
-      "userId": 1,
-      "gender": "male",
-      "age": "20대",
-      "allergies": ["땅콩", "새우"],
-      "dislike": ["내장류"],
-      "extra": "매운 음식을 좋아합니다"
+      "id": 123456,
+      "email": "kim.minjun@company.com",
+      "password": "hashed_password_string",
+      "nickname": "맛집탐험가민준",
+      "gender": "MALE",
+      "age_group": "TWENTIES",
+      "is_push_notification_allowed": true,
+      "created_at": "2025-06-15T09:30:00.000Z",
+      "updated_at": "2026-01-05T14:22:00.000Z",
+      "withdraw_at": null,
+      "is_withdraw": false,
+      "allergies": ["SEAFOOD", "DAIRY"],
+      "dislikes": ["SPICY", "ORGAN_MEAT"]
     },
     {
-      "userId": 2,
-      "gender": "female",
-      "age": "30대",
+      "id": 123457,
+      "email": "park.soyeon@company.com",
+      "password": "hashed_password_string",
+      "nickname": "채식러버소연",
+      "gender": "FEMALE",
+      "age_group": "THIRTIES",
+      "is_push_notification_allowed": false,
+      "created_at": "2025-08-20T11:15:00.000Z",
+      "updated_at": "2026-01-03T10:10:00.000Z",
+      "withdraw_at": null,
+      "is_withdraw": false,
+      "allergies": ["LEGUMES"],
+      "dislikes": ["MEAT", "OILY_FOOD"]
+    },
+    {
+      "id": 123458,
+      "email": "lee.jihoon@company.com",
+      "password": "hashed_password_string",
+      "nickname": "고기킬러지훈",
+      "gender": "MALE",
+      "age_group": "TWENTIES",
+      "is_push_notification_allowed": true,
+      "created_at": "2025-09-10T16:45:00.000Z",
+      "updated_at": "2025-12-28T20:30:00.000Z",
+      "withdraw_at": null,
+      "is_withdraw": false,
       "allergies": [],
-      "dislike": ["해산물"],
-      "extra": "육류를 선호, 매운 걸 잘먹음"
+      "dislikes": ["VEGETABLE"]
+    },
+    {
+      "id": 123459,
+      "email": "choi.yuna@company.com",
+      "password": "hashed_password_string",
+      "nickname": "디저트퀸유나",
+      "gender": "FEMALE",
+      "age_group": "TWENTIES",
+      "is_push_notification_allowed": true,
+      "created_at": "2025-07-05T13:20:00.000Z",
+      "updated_at": "2026-01-07T09:15:00.000Z",
+      "withdraw_at": null,
+      "is_withdraw": false,
+      "allergies": ["NUTS"],
+      "dislikes": ["BITTER"]
     }
-  ]
+  ],
+  "review_data": [
+    {
+      "id": 9876543,
+      "restaurants_id": 555001,
+      "users_id": 123456,
+      "rating": 4,
+      "comment": "양념이 정말 맛있었어요! 다만 조금 매워서 순한맛 옵션이 있으면 좋겠습니다.",
+      "created_at": "2025-12-20T19:45:00.000Z"
+    },
+    {
+      "id": 9876544,
+      "restaurants_id": 555002,
+      "users_id": 123457,
+      "rating": 5,
+      "comment": "채식 메뉴가 다양하고 맛도 훌륭했습니다. 직원분들도 친절하시고 분위기도 좋아요!",
+      "created_at": "2025-11-15T20:15:00.000Z"
+    },
+    {
+      "id": 9876545,
+      "restaurants_id": 555003,
+      "users_id": 123458,
+      "rating": 5,
+      "comment": "고기 질이 정말 좋았습니다. 가격 대비 만족도 최고예요. 재방문 의사 100%!",
+      "created_at": "2025-10-28T21:30:00.000Z"
+    },
+    {
+      "id": 9876546,
+      "restaurants_id": 555001,
+      "users_id": 123459,
+      "rating": 3,
+      "comment": "음식은 괜찮았는데 디저트 메뉴가 아쉬웠어요. 땅콩 알레르기 있다고 말씀드렸는데 확인이 필요할 것 같습니다.",
+      "created_at": "2025-12-21T18:20:00.000Z"
+    }
+  ],
+  "dining_data": {
+    "id": 7890123,
+    "groups_id": 4567,
+    "dining_date": "2026-01-15T19:00:00+09:00",
+    "vote_due_date": "2026-01-14T18:00:00+09:00",
+    "budget": 50000,
+    "status": "RESTAURANT_VOTING",
+    "created_at": "2026-01-07T10:30:00.000Z"
+  }
 }
 ```
 
@@ -289,19 +392,20 @@ class GroupData(BaseModel):
   "dinnerId": "dining_1",
   "recommendations": [
     {
-      "storeName": "양우양꼬치",
+      "restaurant_name": "양우양꼬치",
+      "restaurant_id": 23,
       "score": 0.87,
-      "address": "성남시 판교동...",
-      "reason": "육류를 좋아하는 사람이 있고, 사이드로 마라탕 같은 매운 음식이 존재해서 회식으로 적합합니다."
+      "reasoning_description": "육류를 좋아하는 사람이 있고, 사이드로 마라탕 같은 매운 음식이 존재해서 회식으로 적합합니다."
     },
     {
-      "storeName": "판교마라탕",
+      "restaurant_name": "판교마라탕",
+      "restaurant_id": 23,
       "score": 0.73,
-      "address": "성남시 판교동...",
       "reason": "매운 걸 좋아하시는 분들이 많아 회식 장소로 적합합니다"
     }
   ],
   "totalCount": 30,
+  "inference_time": 3.141
   "generatedAt": "2025-01-07T10:30:00Z"
 }
 ```
@@ -330,29 +434,39 @@ class GroupData(BaseModel):
 
 **Request Body**:
 ```json
-{
-  "userAttributes": {
-    "userId": "integer",
-    "gender": "string",
-    "age": "string",
-    "allergies": ["string"],
-    "dislike": ["string"],
-    "extra": "string"
-  }
+"user_data": {
+      "id": "integer",
+      "email": "string",
+      "password": "string",
+      "nickname": "string",
+      "gender": "string",  // "MALE" | "FEMALE" | "OTHER"
+      "age_group": "string",  // "TEENS" | "TWENTIES" | "THIRTIES" | "FORTIES" | "FIFTIES" | "SIXTIES_PLUS"
+      "is_push_notification_allowed": "boolean",
+      "created_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+      "updated_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+      "withdraw_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ) or null
+      "is_withdraw": "boolean",
+      "allergies": ["string"],  // 예: ["LEGUMES", "SEAFOOD", "DAIRY"]
+      "dislikes": ["string"]    // 예: ["SEAFOOD", "SPICY"]
 }
 ```
 
 **Request 예시**:
 ```json
-{
-  "userAttributes": {
-    "userId": 1,
-    "gender": "male",
-    "age": "20대",
-    "allergies": ["땅콩", "새우"],
-    "dislike": ["내장류"],
-    "extra": "매운 음식을 정말 좋아하고 소맥도 즐깁니다. 다만 기름진 음식은 피하고 싶어요."
-  }
+"user_data":{
+      "id": 123456,
+      "email": "kim.minjun@company.com",
+      "password": "hashed_password_string",
+      "nickname": "맛집탐험가민준",
+      "gender": "MALE",
+      "age_group": "TWENTIES",
+      "is_push_notification_allowed": true,
+      "created_at": "2025-06-15T09:30:00.000Z",
+      "updated_at": "2026-01-05T14:22:00.000Z",
+      "withdraw_at": null,
+      "is_withdraw": false,
+      "allergies": ["SEAFOOD", "DAIRY"],
+      "dislikes": ["SPICY", "ORGAN_MEAT"]
 }
 ```
 
