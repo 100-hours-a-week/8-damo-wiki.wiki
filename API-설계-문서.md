@@ -201,18 +201,7 @@ class ReviewRequest(BaseModel):
 
 
 
-**Error Response (400 Bad Request)**:
-
-```json
-{
-  "error": "INVALID_INPUT",
-  "message": "groupAttributes must contain at least one member",
-  "details": {
-    "field": "groupAttributes",
-    "constraint": "minItems: 1"
-  }
-}
-```
+---
 
 **엔드포인트**: `POST /api/v1/classify`
 
@@ -273,4 +262,20 @@ class ReviewRequest(BaseModel):
   }
 }
 ```
+
+#### FUNCTION_NAME 리스트
+
+| Request Method | URL                     | FUNCTION_NAME            |
+| -------------- | ----------------------- | ------------------------ |
+| POST           | /api/v1/recommendations | RESTAURANT_RECOMMEND<br> |
+| POST           | /api/v1/classify        | CLASSIFY_STRING          |
+
+
+#### Status Code
+
+| Status Code | Message                               | Description   |
+| ----------- | ------------------------------------- | ------------- |
+| 200         | {FUNCTION_NAME}_SUCCESS               | 요청 성공         |
+| 400         | {FUNCTION_NAME}_BAD_REQUEST           | 잘못된 요청 형식     |
+| 500         | {FUNCTION_NAME}_INTERNAL_SERVER_ERROR | 서버 처리 중 오류 발생 |
 
