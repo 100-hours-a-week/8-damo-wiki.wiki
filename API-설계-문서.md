@@ -11,11 +11,8 @@
 
 | HTTP Method | 엔드포인트                             | 기능 설명                    |
 | ----------- | ----------------------------------- | ------------------------ |
-| POST        | `/api/v1/recommendations`           | 그룹 선호도 기반 식당 추천 생성       |
-| POST        | `/api/v1/recommendations/reasoning` | 특정 식당 추천 이유 생성           |
-| POST        | `/api/v1/ranking`                   | 사용자 리뷰 기반 식당 점수 산출       |
-| POST        | `/api/v1/classify`                  | 사용자 특이사항의 감성 분석 및 키워드 추출 |
-| POST        | `/api/v1/analyze`                   | 그룹 간 유사도 및 성향 분석 |
+| POST        | `/api/v1/recommendations`           | 그룹 선호도 기반 식당 추천 생성       
+| POST        | `/api/v1/classify`                  | 사용자 특이사항의 감성 분석 및 키워드 
 
 
 ## 2. API 입출력 명세
