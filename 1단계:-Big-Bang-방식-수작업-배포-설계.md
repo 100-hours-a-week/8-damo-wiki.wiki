@@ -753,13 +753,26 @@ cd /home/ubuntu
 
 배포 과정에서 기존의 폴더에 있던 파일을 백업 폴더로 이동시킵니다. 
 
+매번 배포하는 과정에서 현재 실행중인 app.jar를 매번 백업 폴더에 저장합니다.
+
 새롭게 배포가 진행되었을 때, 2초 단위로 헬스체크를 진행합니다. 
 
 MAX_WAIT(60초)이 지나도 헬스체크가 성공하지 않는다면 실패 처리하고 롤백을 진행합니다.
 
-정상 실행 시 백업 폴더를 삭제하고, 헬스체크 실패 시 백업 폴더를 기반으로 재실행합니다.
+헬스체크 실패 시 백업 폴더를 기반으로 재실행합니다.
 
 ```bash
+# 기존 앱 백업(삭제하지 않음)
+echo " 기존 앱 백업 중..."
+if [ -d "$DEPLOY_DIR" ]; then
+  mv "$DEPLOY_DIR" "$BACKUP_DIR"
+  echo " 백업 완료: $BACKUP_DIR"
+else
+  echo " 백업 대상 없음, 스킵"
+fi
+
+#...
+
 #헬스 체크 - BE 예시
 for ((t=0; t<MAX_WAIT; t+=SLEEP)); do
   if curl -sf http://localhost:8080/actuator/health >/dev/null; then 
