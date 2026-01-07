@@ -118,7 +118,7 @@ class ReviewRequest(BaseModel):
 ```json
 {
   "groupId": "string",
-  "dinnerId": "string",
+  "diningId": "string",
   "reservationDate": "2025-01-15T19:00:00+09:00",
   "budget": "integer",
   "participant": "integer",
@@ -139,7 +139,7 @@ class ReviewRequest(BaseModel):
 ```json
 {
   "groupId": "group_12345",
-  "dinnerId": "dinner_67890",
+  "diningId": "dinner_67890",
   "reservationDate": "2025-01-15T19:00:00+09:00",
   "budget": "100000",
   "participant: "3",
@@ -180,7 +180,7 @@ class ReviewRequest(BaseModel):
 ```json
 {
   "groupId": "string",
-  "dinnerId": "string",
+  "diningId": "string",
   "storeName": "string",
   "groupInfo": {
     "memberCount": "integer",
