@@ -227,7 +227,7 @@ BE+FE+AI+DB 서버 | t3.large (2 vCPU / 8GiB) ⇒ 하루 24시간 x 30일 (월 7
 -- | --
 배포 주기 | 주 1회 정기 배포 (월요일) (main 브랜치)
 긴급 배포 | 기능 장애, 보안 패치 발생 시 수시 진행
-배포 시간대 | 00:00 ~ 00:30
+배포 시간대 | 06:00 ~ 06:30
 배포 소요 시간 | 약 20~30분
 운영팀 사전 공지 | Discord에 최소 6시간 전 공지
 서비스 사전 공지 | 서비스 배너에 최소 6시간 전 공지
@@ -279,10 +279,10 @@ Uvicorn | FastAPI 서버 실행
 단계 | 작업 내용 | 담당자 | 사용 도구 | 예상 최소 소요 시간
 -- | -- | -- | -- | --
 1 | Spring Boot .jar 빌드 | nyne.goo | IntelliJ, Gradle (./gradlew clean build) | 약 30초
-2 | React 정적 파일 빌드 (dist/) | nyne.goo | VSCode, Node/npm (npm ci && npm run build) | 약 1분
-3 | Fast API .py 파일 준비 | jayden.seo | Git + requirements 설치 | 약 10초
-4 | .jar, dist/ 파일을 서버에 업로드 | nyne.goo | SFTP | 약 10초
-5 | .py 파일을 서버에 업로드 | jayden.seo | SFTP | 약 10초
+2 | React 정적 파일 빌드 (dist/) | nyne.goo | VSCode, Node/npm (npm ci && npm run build) | 약 20초
+3 | Fast API .py 파일 준비 | jayden.seo | Git + requirements 설치 | 약 20초
+4 | .jar, dist/ 파일을 서버에 업로드 | nyne.goo | SFTP | 약 1분
+5 | .py 파일을 서버에 업로드 | jayden.seo | SFTP | 약 20초
 6 | SSH 접속 및 기존 프로세스 종료 | nyne.goo, jayden.seo | SSH, pm2, systemd (필요 시 kill) | 약 20초
 7 | Spring, React, FastAPI 새 버전 실행 | nyne.goo, jayden.seo | java -jar, uvicorn app.main:app, systemctl reload | 약 20초
 8 | 브라우저를 통해 정상 작동 확인 (UI & API) | nyne.goo, jayden.seo | Chrome, Postman 등 | 약 2~3분
