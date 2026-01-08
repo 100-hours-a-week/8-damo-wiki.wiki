@@ -224,6 +224,9 @@ class GroupData(BaseModel):
 ---
 ### 영수증 분석 스키마(요청)
 - 모델을 별도로 만들지 않고 요청시 multipart-formdata로 이미지 파일과 상호명을 동시에 받음
+- pydantic의 경우 모델 생성시 기본 형식이 application/json이라 multipart와 맞지 않음
+- 이런 이유로 함수에 직접 인자로 받음
+
 ```python
 async def validate_receipt_v2(
     file: UploadFile = File(..., description="영수증 이미지 파일"),
@@ -237,7 +240,7 @@ async def validate_receipt_v2(
 class ReceiptValidationResponse(BaseModel):
     """영수증 검증 응답"""
     success: bool = Field(..., description="API 요청 성공 여부 (비즈니스 로직 성공과는 별개)")
-    precess_time: float = Field(..., description="서버 프로세스 시간")
+    process_time: float = Field(..., description="서버 프로세스 시간")
     is_valid: bool = Field(..., description="영수증 검증 결과 (상호명 일치 여부)")
     message: str = Field(..., description="결과 메시지 (성공, 이미지 아님, 텍스트 불일치 등)")
 ```
