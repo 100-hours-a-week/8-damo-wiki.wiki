@@ -134,7 +134,7 @@ class ReviewData(BaseModel):
     id: int = Field(..., description="리뷰 테이블의 PK (snowflake)", example=1234567890)
     restaurants_id: int = Field(..., description="식당 테이블 PK")
     users_id: int = Field(..., description="사용자 테이블 PK")
-    rating: int = Field(..., ge=0, le=5, description="별점")
+    rating: float = Field(..., ge=0.0, le=5.0, description="별점")
     comment: Optional[str] = Field(None, description="리뷰 상세 내용")
     created_at: datetime = Field(..., description="생성 일시")
 
@@ -164,9 +164,9 @@ class RestaurantData(BaseModel):
 class RestaurantReviewData(BaseModel):
     """식당별 개별 리뷰 데이터 모델 (크롤링 데이터 등)"""
     nickname: str = Field(..., description="리뷰어 닉네임")
-    rating: int = Field(..., description="평점")
+    rating: float = Field(..., description="평점")
     prev_review_count: int = Field(..., description="지난 후기 수")
-    average_rating: int = Field(..., description="리뷰어 평균 평점")
+    average_rating: float = Field(..., description="리뷰어 평균 평점")
     follower: int = Field(..., description="리뷰어 팔로워 수")
     created_at: datetime = Field(..., description="리뷰 생성 일시")
     categorical_tag: str = Field(..., description="카카오맵 제공 태그")
@@ -220,6 +220,26 @@ class GroupData(BaseModel):
     )
     total_members: int = Field(default=1, ge=1, description="그룹 인원 수")
     created_at: datetime = Field(..., description="생성 일시")
+```
+---
+### 영수증 분석 스키마(요청)
+- 모델을 별도로 만들지 않고 요청시 multipart-formdata로 이미지 파일과 상호명을 동시에 받음
+```python
+async def validate_receipt_v2(
+    file: UploadFile = File(..., description="영수증 이미지 파일"),
+    store_name: str = Form(..., description="검증할 상호명")
+):
+```
+---
+### 영수증 분석 스키마(응답)
+
+```python
+class ReceiptValidationResponse(BaseModel):
+    """영수증 검증 응답"""
+    success: bool = Field(..., description="API 요청 성공 여부 (비즈니스 로직 성공과는 별개)")
+    precess_time: float = Field(..., description="서버 프로세스 시간")
+    is_valid: bool = Field(..., description="영수증 검증 결과 (상호명 일치 여부)")
+    message: str = Field(..., description="결과 메시지 (성공, 이미지 아님, 텍스트 불일치 등)")
 ```
 
 ## 3. API 역할 및 연동 관계
