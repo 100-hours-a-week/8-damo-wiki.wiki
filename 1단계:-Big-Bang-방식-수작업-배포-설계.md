@@ -66,7 +66,7 @@ Scaleway | POP2-2C-8G (2 vCPU, 8GB) | €0.0735/h | €24.69/2w
 
 포인트 | Nginx | Apache httpd | Caddy | H2O | IIS
 -- | -- | -- | -- | -- | --
-연결/메모리 효율 | 강점(이벤트 기반) | MPM 따라 편차 | 무난 | 고성능/저자원 지향 | 강점(리소스 바닥이 높은편-IIS + CLR..)
+연결/메모리 효율 | 강점(이벤트 기반) | MPM 따라 편차 | GO(고루틴) | 고성능/저자원 지향 | 강점(리소스 바닥이 높은편-IIS + CLR..)
 SPA 정적 서빙 | try_files로 가능 | URL Rewrite/RewriteRule로 가능(상대적으로 번거로움) | try_files로 가능(간단) | 정적 서빙/리버스 프록시 가능(템플릿/사례는 적은 편) | 가능(URL Rewrite + web.config)
 캐시 | 템플릿 많음 | mode_expires, mod_headers | header 지시자로 가능 | expires 등으로 가능(immutable 템플릿은 드묾) | staticContent(clientCache) 등
 설정 통제 | location으로 깔끔 | 가능(모듈/구성 복잡해질 수) | 가능(간단) | 가능(설정 체계는 다름), 고급 HTTP/2 튜닝 지향 | 가능하지만 GUI(IIS Manager) 병행 운영이 흔해 팀에 따라 설정이 분산돼 보일 수 있음
