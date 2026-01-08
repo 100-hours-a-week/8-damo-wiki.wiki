@@ -18,7 +18,7 @@
 - 향후 트래픽 상승 시 단계적으로 CI/CD → 무중단 배포로 고도화 계획 
 <br>
 <h3>아키텍처</h3>
-<img width="468" height="455" alt="Screenshot 2026-01-06 at 15 39 40" src="https://github.com/user-attachments/assets/3e56750c-60b7-4529-a3d8-cc91205b1000" />
+<img width="541" height="529" alt="Screenshot 2026-01-08 at 10 45 23" src="https://github.com/user-attachments/assets/1a5cfaaf-b345-43f9-81b6-0bd98305855f" />
 <br><br/>
 
 ### AWS 선택 이유
