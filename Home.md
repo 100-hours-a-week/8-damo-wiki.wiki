@@ -62,7 +62,7 @@
       <img src="https://github.com/soykeepgoing.png" width="120" alt="soykeepgoing" /><br/>
       <a href="https://github.com/soykeepgoing">@soykeepgoing</a>
     </td>
-    <td align="center">프론트엔드 개발 및 성능 최적화</td>
+    <td align="center">UI/UX 설계 및 프론트엔드 개발</td>
   </tr>
   <tr>
     <td align="center">FullStack</td>
