@@ -1,3 +1,7 @@
+작성일 : 2026년 1월 8일<br>
+작성자 : [jerry.kim](https://github.com/KT20201224), [hayden.jeong](https://github.com/james0103)
+
+---
 ## 목차
 1. [API 엔드포인트 목록](#1-api-엔드포인트-목록)
 2. [API 입출력 명세](#2-api-입출력-명세)
