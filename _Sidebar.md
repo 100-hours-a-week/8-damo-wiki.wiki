@@ -15,7 +15,7 @@
 
 ## 📝 개발 위키
 
-- [프론트엔드 위키](프론트엔드-위키)
+- [프론트엔드 위키](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%F0%9F%8E%A8-Frontend-Wiki)
 - [백엔드 위키](백엔드-위키)
 - [인공지능 위키](인공지능-위키)
 - [클라우드 위키](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/Cloud-Wiki#%EF%B8%8F-cloud-wiki---%ED%81%B4%EB%9D%BC%EC%9A%B0%EB%93%9C-%EC%9D%B8%ED%94%84%EB%9D%BC-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)
