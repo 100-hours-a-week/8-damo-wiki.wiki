@@ -24,10 +24,12 @@
 <br>
 
 ## 주요 기능
-- 기능 1 (예: 모임 개설 / 참여 / 삭제)
-- 기능 2
-- 기능 3
-- 기능 4
+- 기능 1 : 그룹 생성
+- 기능 2 : 회식 생성
+- 기능 3 : LLM 기반 회식 장소 추천
+- 기능 4 : 리뷰 작성
+- 기능 5 : 번개 모임 생성
+- 기능 6 : 식당 랭킹
 
 <br>
 
@@ -44,7 +46,7 @@
       <img src="https://github.com/KT20201224.png" width="120" alt="KT20201224" /><br/>
       <a href="https://github.com/KT20201224">@KT20201224</a>
     </td>
-    <td align="center">AI</td>
+    <td align="center">추천 모델 설계<br/>llm 파인 튜닝<br/></td>
   </tr>
   <tr>
     <td align="center">AI</td>
