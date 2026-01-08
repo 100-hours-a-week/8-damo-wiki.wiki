@@ -13,6 +13,7 @@
 | ----------- | ----------------------------------- | ------------------------ |
 | POST        | `/api/v1/recommendations`           | 그룹 선호도 기반 식당 추천 생성       
 | POST        | `/api/v2/classify`                  | 입력된 데이터 기반으로 사용자 특성을 분석
+| POST        | `/api/v1/validation-receipt`        | 영수증을 검증 후 상호명과 일치하는지 확인 
 
 
 ## 2. API 입출력 명세(Pydantic Model)
