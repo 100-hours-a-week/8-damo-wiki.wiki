@@ -230,7 +230,7 @@ Frontend (React/Next.js)
 Backend (Spring Boot)
   ├─→ ML API Server (FastAPI)
   │   ├─→ /api/v1/recommendations (식당 추천)
-  │   └─→ /api/v1/classify (특성 분석)
+  │   └─→ /api/v2/classify (특성 분석)
   ├─→ MySQL (사용자, 그룹, 회식 데이터)
   └─→ MongoDB (리뷰, 식당, 특성 데이터)
 ```
@@ -269,7 +269,7 @@ API 역할 및 책임
 - Backend → Frontend: 최종 추천 목록 표시
 
 
-2. Classify API (POST /api/v1/classify)
+2. Classify API (POST /api/v2/classify)
 
 주요 기능: 사용자 개인 특성 분석 및 키워드 추출
 
@@ -318,7 +318,6 @@ API 역할 및 책임
     {
       "id": "integer",
       "email": "string",
-      "password": "string",
       "nickname": "string",
       "gender": "string",  // "MALE" | "FEMALE" | "OTHER"
       "age_group": "string",  // "TEENS" | "TWENTIES" | "THIRTIES" | "FORTIES" | "FIFTIES" | "SIXTIES_PLUS"
@@ -360,7 +359,6 @@ API 역할 및 책임
     {
       "id": 123456,
       "email": "kim.minjun@company.com",
-      "password": "hashed_password_string",
       "nickname": "맛집탐험가민준",
       "gender": "MALE",
       "age_group": "TWENTIES",
@@ -375,7 +373,6 @@ API 역할 및 책임
     {
       "id": 123457,
       "email": "park.soyeon@company.com",
-      "password": "hashed_password_string",
       "nickname": "채식러버소연",
       "gender": "FEMALE",
       "age_group": "THIRTIES",
@@ -390,7 +387,6 @@ API 역할 및 책임
     {
       "id": 123458,
       "email": "lee.jihoon@company.com",
-      "password": "hashed_password_string",
       "nickname": "고기킬러지훈",
       "gender": "MALE",
       "age_group": "TWENTIES",
@@ -405,7 +401,6 @@ API 역할 및 책임
     {
       "id": 123459,
       "email": "choi.yuna@company.com",
-      "password": "hashed_password_string",
       "nickname": "디저트퀸유나",
       "gender": "FEMALE",
       "age_group": "TWENTIES",
@@ -506,7 +501,7 @@ API 역할 및 책임
 
 ---
 
-**엔드포인트**: `POST /api/v1/classify`
+**엔드포인트**: `POST /api/v2/classify`
 
 **기능**: 사용자의 특이사항(extra)을 긍정/부정/중립으로 분류하고 주요 키워드 추출
 
@@ -516,7 +511,6 @@ API 역할 및 책임
 "user_data": {
       "id": "integer",
       "email": "string",
-      "password": "string",
       "nickname": "string",
       "gender": "string",  // "MALE" | "FEMALE" | "OTHER"
       "age_group": "string",  // "TEENS" | "TWENTIES" | "THIRTIES" | "FORTIES" | "FIFTIES" | "SIXTIES_PLUS"
@@ -535,7 +529,6 @@ API 역할 및 책임
 "user_data":{
       "id": 123456,
       "email": "kim.minjun@company.com",
-      "password": "hashed_password_string",
       "nickname": "맛집탐험가민준",
       "gender": "MALE",
       "age_group": "TWENTIES",
