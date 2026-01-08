@@ -1,13 +1,9 @@
-작성일 : 2026년 1월 8일<br>
-작성자 : [jerry.kim](https://github.com/KT20201224), [hayden.jeong](https://github.com/james0103)
-
----
-
 ## 목차
 1. [API 엔드포인트 목록](#1-api-엔드포인트-목록)
 2. [API 입출력 명세](#2-api-입출력-명세)
 3. [API 역할 및 연동 관계](#3-api-역할-및-연동-관계)
 4. [API 호출 및 응답 예시](#4-api-호출-및-응답-예시)
+
 
 ---
 
@@ -103,8 +99,8 @@ class DiningData(BaseModel):
 ```python
 class RecommendationRequest(BaseModel):
     """식당 추천 요청"""
-    group_id: str = Field(..., description="회식 그룹 ID")
-    dinner_id: str = Field(..., description="회식 ID")
+    group_id: str = Field(..., description="회식 그룹 ID") // integer?
+    dinner_id: str = Field(..., description="회식 ID").   // integer?
     user_data: List[UserData] = Field(..., description="회식에 참여하는 사용자 데이터 목록(list)")
     dining_data: DiningData = Field(..., description="회식 데이터 목록(dict)")
     # 리뷰 데이터는 mongoDB에서 직접 조회
@@ -250,88 +246,195 @@ class ReceiptValidationResponse(BaseModel):
 ```
 
 ## 3. API 역할 및 연동 관계
+
+### 3.1 시스템 아키텍처
 ```
 USER
   ↕
-Frontend (React/Next.js)
+Frontend 
   ↕
-Backend (Spring Boot)
+Backend 
   ├─→ ML API Server (FastAPI)
-  │   ├─→ /api/v1/recommendations (식당 추천)
-  │   ├─→ /api/v2/classify (특성 분석)
-  │   └─→ /api/v1/validation-receipt (영수증 검증)
+  │   ├─→ POST /api/v1/recommendations (식당 추천)
+  │   ├─→ POST /api/v2/classify (특성 분석)
+  │   └─→ POST /api/v1/validation-receipt (영수증 검증)
   ├─→ MySQL (사용자, 그룹, 회식 데이터)
   └─→ MongoDB (리뷰, 식당, 특성 데이터)
 ```
-API 역할 및 책임
-1. Recommendations API (POST /api/v1/recommendations)
 
-주요 기능: 그룹 회식을 위한 식당 추천
+---
 
-핵심 역할:
+### 3.2 API별 역할 및 책임
 
+#### 1) Recommendations API (`POST /api/v1/recommendations`)
+
+**주요 기능**: 그룹 회식을 위한 맞춤형 식당 추천
+
+**핵심 역할**:
 - 그룹원들의 알레르기, 비선호 음식 필터링
 - 회식 예산 및 날짜 고려
 - 과거 리뷰 데이터 기반 선호도 분석
 - 후보 식당 중 최적 매칭 계산
 - 추천 사유 자동 생성
 
-입력 데이터:
+**입력 데이터**:
+- `group_id`, `dinner_id`: 그룹 및 회식 식별자
+- `user_data` (List): 참여 사용자 정보 (알레르기, 비선호 음식 포함)
+- `dining_data` (Dict): 회식 정보 (예산, 날짜, 투표 마감일)
+- **MongoDB 내부 조회**: 
+  - 리뷰 데이터 (`ReviewData`)
+  - 후보 식당 데이터 (`RestaurantData`)
 
-- 사용자 데이터 (알레르기, 비선호 음식)
-- 회식 데이터 (예산, 날짜, 상태)
-- 리뷰 데이터 (MongoDB에서 조회)
-- 후보 식당 데이터 (MongoDB에서 조회)
+**출력 데이터**:
+- `success`: 작업 성공 여부
+- `process_time`: 서버 처리 시간
+- `group_id`, `dinner_id`: 요청 식별자
+- `recommendations` (List): 추천 식당 목록 (최대 50개)
+  - `restaurant_id`: 식당 고유 ID
+  - `restaurant_name`: 식당 이름
+  - `reasoning_description`: 추천 사유 (최대 500자)
+  - `relevance_score`: 적합도 점수 (0.0 ~ 1.0)
+  - `address_name`: 전체 지번 주소
+- `total_count`: 추천된 식당 총 개수
 
-출력 데이터:
+**데이터 흐름**:
+```
+1. Backend → ML API: 추천 요청 전송 (user_data, dining_data)
+2. ML API → MongoDB: 리뷰 및 후보 식당 데이터 조회
+3. ML API 내부: 
+   - 알레르기/비선호 필터링
+   - 예산 범위 내 식당 필터링
+   - 리뷰 기반 선호도 분석
+   - 적합도 점수 계산 및 랭킹
+4. ML API → Backend: 추천 결과 반환
+5. Backend → Frontend: 최종 추천 목록 표시
+```
 
-- 추천 식당 목록 (최대 50개)
-- 각 식당별 적합도 점수
-- 추천 사유 설명
-- 처리 시간
+---
 
-연동 관계:
+#### 2) Classify API (`POST /api/v2/classify`)
 
-- Backend → ML API: 추천 요청 전송
-- ML API → MongoDB: 리뷰 및 식당 데이터 조회
-- ML API → Backend: 추천 결과 반환
-- Backend → Frontend: 최종 추천 목록 표시
+**주요 기능**: 사용자 개인 특성 분석 및 선호도 키워드 추출
 
-
-2. Classify API (POST /api/v2/classify)
-
-주요 기능: 사용자 개인 특성 분석 및 키워드 추출
-
-핵심 역할:
-
+**핵심 역할**:
 - 사용자가 입력한 자유 텍스트(기타 특성) 분석
 - 그룹 참여 이력 및 회식 패턴 분석
 - 선호도 키워드 자동 추출 (음식, 주류, 분위기 등)
 - 감성 분석 (긍정/부정/중립)
 - 개인화된 특성 프로필 생성
 
-입력 데이터:
+**입력 데이터**:
+- `user_data` (Dict): 사용자 기본 정보
+- `group_data` (List): 참여 그룹 데이터 목록
+- `dining_data` (List): 회식 이력 데이터 목록
+- **MongoDB 내부 조회**: 
+  - `otherCharacteristics`: 사용자 기타 특성 텍스트
 
-- 사용자 데이터 (기본 정보)
-- 참여 그룹 데이터 목록
-- 회식 이력 데이터 목록
-- 기타 특성 텍스트 (MongoDB에서 조회)
+**출력 데이터**:
+- `success`: 작업 성공 여부
+- `process_time`: 서버 처리 시간
+- `user_id`: 분석 대상 사용자 ID
+- `otherCharacteristics`: 분석에 사용된 기타 특성 원문
+- `analysis`: 분석 결과
+  - `keywords` (List): 추출된 키워드 목록
+    - `word`: 키워드
+    - `category`: 분류 (음식, 주류, 분위기 등)
+    - `sentiment`: 감정 (긍정, 부정, 중립)
+  - `contents`: 분석 요약 (최대 300자)
+- `created_at`: 분석 생성 일시
 
-출력 데이터:
+**데이터 흐름**:
+```
+1. Backend → ML API: 특성 분석 요청 전송
+2. ML API → MongoDB: 사용자 기타 특성 텍스트 조회
+3. ML API 내부:
+   - 자연어 처리 (NLP)
+   - 키워드 추출 및 카테고리 분류
+   - 감성 분석 (Sentiment Analysis)
+   - 그룹/회식 패턴 분석
+4. ML API → Backend: 분석 결과 반환
+5. Backend → MongoDB: 분석 결과 저장
+6. Backend → Frontend: 사용자 프로필 업데이트
+```
 
-- 추출된 키워드 목록 (카테고리별)
-- 각 키워드의 감성 (긍정/부정/중립)
-- 분석된 특성 요약 (최대 300자)
-- 처리 시간
+---
 
-연동 관계:
+#### 3) Validation Receipt API (`POST /api/v1/validation-receipt`)
 
-- Backend → ML API: 특성 분석 요청 전송
-- ML API → MongoDB: 사용자 기타 특성 텍스트 조회
-- ML API → Backend: 분석 결과 반환
-- Backend → MongoDB: 분석 결과 저장
-- Backend → Frontend: 사용자 프로필에 반영
+**주요 기능**: 영수증 이미지에서 상호명을 추출하여 실제 방문 식당과 일치 여부 검증
 
+**핵심 역할**:
+- 영수증 이미지 유효성 검사
+- OCR을 통한 텍스트 추출
+- 상호명 매칭 및 검증
+- 검증 결과 메시지 생성
+
+**입력 데이터**:
+- `file` (multipart/form-data): 영수증 이미지 파일 (jpg, png, pdf 등)
+- `store_name` (form field): 검증할 상호명 (문자열)
+
+**출력 데이터**:
+- `success`: API 요청 성공 여부
+- `process_time`: 서버 처리 시간
+- `is_valid`: 영수증 검증 결과 (상호명 일치 여부)
+- `message`: 결과 메시지
+  - 성공: "영수증 검증 성공: 상호명이 일치합니다."
+  - 실패: "영수증 검증 실패: 상호명이 일치하지 않습니다. (감지된 상호명: XXX)"
+  - 오류: "유효하지 않은 이미지 파일입니다." / "텍스트를 인식할 수 없습니다."
+
+**데이터 흐름**:
+```
+1. Frontend → Backend: 영수증 이미지 + 상호명 업로드
+2. Backend → ML API: 검증 요청 전송 (multipart/form-data)
+3. ML API 내부:
+   - 이미지 파일 유효성 검사
+   - OCR 텍스트 추출
+   - 상호명 매칭 알고리즘 수행
+   - 검증 결과 생성
+4. ML API → Backend: 검증 결과 반환
+5. Backend → Frontend: 검증 결과 표시 (성공/실패)
+```
+
+---
+
+### 3.3 데이터베이스 역할 분리
+
+#### MySQL (관계형 데이터)
+- **저장 데이터**: 사용자, 그룹, 회식 기본 정보
+- **특징**: ACID 보장, 정규화된 구조화 데이터
+- **사용 API**: 모든 API의 기본 메타데이터 조회
+
+#### MongoDB (비정형 데이터)
+- **저장 데이터**: 
+  - 리뷰 데이터 (`ReviewData`)
+  - 식당 정보 (`RestaurantData`)
+  - 플랫폼 리뷰 (`RestaurantReviewData`)
+  - 사용자 특성 분석 결과 (`ClassifyResponse`)
+  - 사용자 기타 특성 텍스트 (`otherCharacteristics`)
+- **특징**: 유연한 스키마, 대용량 텍스트 저장
+- **사용 API**: 
+  - Recommendations API (리뷰, 식당 데이터 조회)
+  - Classify API (특성 데이터 조회/저장)
+
+---
+
+### 3.4 API 간 의존성 관계
+```
+Classify API 
+    ↓ (사용자 특성 분석 결과 저장)
+MongoDB
+    ↓ (분석된 특성 데이터 활용)
+Recommendations API
+    ↓ (추천 결과 생성)
+Backend → Frontend
+```
+
+**흐름 설명**:
+1. 사용자가 회식 그룹 가입 시 → **Classify API** 호출
+2. 분석된 특성이 MongoDB에 저장
+3. 회식 일정 생성 시 → **Recommendations API** 호출
+4. MongoDB에서 사용자 특성 + 리뷰 데이터 조합하여 추천 생성
+5. 회식 완료 후 → **Validation Receipt API**로 방문 인증
 
 ## 4. API 호출 및 응답 예시
 
@@ -343,6 +446,8 @@ API 역할 및 책임
 **Request Body**:
 ```json
 {
+  "group_id": "string",
+  "dinner_id": "string"
   "user_data": [
     {
       "id": "integer",
@@ -359,25 +464,16 @@ API 역할 및 책임
       "dislikes": ["string"]    // 예: ["SEAFOOD", "SPICY"]
     }
   ],
-  "review_data": [
+  "dining_data": [
     {
       "id": "integer",
-      "restaurants_id": "integer",
-      "users_id": "integer",
-      "rating": "integer",  // 1-5
-      "comment": "string",
+      "groups_id": "integer",
+      "dining_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+      "vote_due_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+      "budget": "integer",
       "created_at": "string"  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
     }
-  ],
-  "dining_data": {
-    "id": "integer",
-    "groups_id": "integer",
-    "dining_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
-    "vote_due_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
-    "budget": "integer",
-    "status": "string",  // "ATTENDANCE_VOTING" | "RESTAURANT_VOTING" | "CONFIRMED" | "COMPLETED"
-    "created_at": "string"  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
-  }
+  ]
 }
 ```
 
@@ -442,49 +538,14 @@ API 역할 및 책임
       "dislikes": ["BITTER"]
     }
   ],
-  "review_data": [
-    {
-      "id": 9876543,
-      "restaurants_id": 555001,
-      "users_id": 123456,
-      "rating": 4,
-      "comment": "양념이 정말 맛있었어요! 다만 조금 매워서 순한맛 옵션이 있으면 좋겠습니다.",
-      "created_at": "2025-12-20T19:45:00.000Z"
-    },
-    {
-      "id": 9876544,
-      "restaurants_id": 555002,
-      "users_id": 123457,
-      "rating": 5,
-      "comment": "채식 메뉴가 다양하고 맛도 훌륭했습니다. 직원분들도 친절하시고 분위기도 좋아요!",
-      "created_at": "2025-11-15T20:15:00.000Z"
-    },
-    {
-      "id": 9876545,
-      "restaurants_id": 555003,
-      "users_id": 123458,
-      "rating": 5,
-      "comment": "고기 질이 정말 좋았습니다. 가격 대비 만족도 최고예요. 재방문 의사 100%!",
-      "created_at": "2025-10-28T21:30:00.000Z"
-    },
-    {
-      "id": 9876546,
-      "restaurants_id": 555001,
-      "users_id": 123459,
-      "rating": 3,
-      "comment": "음식은 괜찮았는데 디저트 메뉴가 아쉬웠어요. 땅콩 알레르기 있다고 말씀드렸는데 확인이 필요할 것 같습니다.",
-      "created_at": "2025-12-21T18:20:00.000Z"
-    }
-  ],
-  "dining_data": {
+  "dining_data": [
     "id": 7890123,
     "groups_id": 4567,
     "dining_date": "2026-01-15T19:00:00+09:00",
     "vote_due_date": "2026-01-14T18:00:00+09:00",
     "budget": 50000,
-    "status": "RESTAURANT_VOTING",
     "created_at": "2026-01-07T10:30:00.000Z"
-  }
+  ]
 }
 ```
 
@@ -508,24 +569,8 @@ API 역할 및 책임
     }
   ],
   "totalCount": 30,
-  "inference_time": 3.141
-  "generatedAt": "2025-01-07T10:30:00Z"
 }
 ```
-
-**Error Response (400 Bad Request)**:
-```json
-{
-  "error": "INVALID_INPUT",
-  "message": "groupAttributes must contain at least one member",
-  "details": {
-    "field": "groupAttributes",
-    "constraint": "minItems: 1"
-  }
-}
-```
-
-
 
 
 ---
@@ -537,45 +582,81 @@ API 역할 및 책임
 
 **Request Body**:
 ```json
-"user_data": {
+{
+  "user_data":[
       "id": "integer",
       "email": "string",
       "nickname": "string",
-      "gender": "string",  // "MALE" | "FEMALE" | "OTHER"
-      "age_group": "string",  // "TEENS" | "TWENTIES" | "THIRTIES" | "FORTIES" | "FIFTIES" | "SIXTIES_PLUS"
+      "gender": "string",
+      "age_group": "string",
       "is_push_notification_allowed": "boolean",
-      "created_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
-      "updated_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
-      "withdraw_at": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ) or null
+      "created_at": "string",
+      "updated_at": "string",
+      "withdraw_at": "string",
       "is_withdraw": "boolean",
-      "allergies": ["string"],  // 예: ["LEGUMES", "SEAFOOD", "DAIRY"]
-      "dislikes": ["string"]    // 예: ["SEAFOOD", "SPICY"]
+      "allergies": ["string"],
+      "dislikes": ["string"]
+  ],
+  "group_data":[  
+	"id": "integer",
+	"name": "string",
+	"introduction": "string",
+	"total_members": "integer",
+	"created_at": "string"
+  ],
+  "dining_data": [
+    "id": "integer",
+    "groups_id": "integer",
+    "dining_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+    "vote_due_date": "string",  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+    "budget": "integer",
+    "created_at": "string"  // ISO 8601 (YYYY-MM-DDTHH:MM:SS.sssZ)
+  ]
 }
 ```
 
 **Request 예시**:
 ```json
-"user_data":{
-      "id": 123456,
-      "email": "kim.minjun@company.com",
-      "nickname": "맛집탐험가민준",
-      "gender": "MALE",
-      "age_group": "TWENTIES",
-      "is_push_notification_allowed": true,
-      "created_at": "2025-06-15T09:30:00.000Z",
-      "updated_at": "2026-01-05T14:22:00.000Z",
-      "withdraw_at": null,
-      "is_withdraw": false,
-      "allergies": ["SEAFOOD", "DAIRY"],
-      "dislikes": ["SPICY", "ORGAN_MEAT"]
+{
+  "user_data": [
+    "id": 123456,
+    "email": "kim.minjun@company.com",
+    "nickname": "맛집탐험가민준",
+    "gender": "MALE",
+    "age_group": "TWENTIES",
+    "is_push_notification_allowed": true,
+    "created_at": "2025-06-15T09:30:00.000Z",
+    "updated_at": "2026-01-05T14:22:00.000Z",
+    "withdraw_at": null,
+    "is_withdraw": false,
+    "allergies": ["SEAFOOD", "DAIRY"],
+    "dislikes": ["SPICY", "ORGAN_MEAT"]
+  ],
+  "group_data": [
+    "id": 7890,
+    "name": "개발팀 회식모임",
+    "introduction": "매주 금요일 저녁 회식을 함께하는 개발팀입니다",
+    "total_members": 12,
+    "created_at": "2025-03-10T10:00:00.000Z"
+  ],
+  "dining_data": [
+    "id": 45678,
+    "groups_id": 7890,
+    "dining_date": "2026-01-15T18:30:00.000Z",
+    "vote_due_date": "2026-01-13T17:00:00.000Z",
+    "budget": 25000,
+    "created_at": "2026-01-08T11:20:00.000Z"
+  ]
 }
 ```
 
 **Response (200 OK)**:
 ```json
 {
-  "userId": 1,
-  "extra": "매운 음식을 정말 좋아하고 소맥도 즐깁니다. 다만 기름진 음식은 피하고 싶어요.",
+  "success": true,
+  "process_time": 1.43,
+  "user_id": 1,
+  "otherCharacteristics": "매운 음식을 정말 좋아하고 소맥도 즐깁니다. 다만 기름진 음식은 피하고 싶어요.",
   "analysis": {
     "keywords": [
       {
@@ -594,16 +675,50 @@ API 역할 및 책임
         "sentiment": "negative"
       }
     ]
-  }
+  },
+  "created_at": "2026-01-08T11:20:00.000Z"
 }
 ```
 
+**엔드포인트**: `POST /api/v1/validation-reciept`
+
+**기능**: 방문한 식당의 상호명과 영수증을 비교해서 참/거짓 요소 반환
+
+
+**Request Body**:
+```json
+{
+  "file": [binary],
+  "store_name": "string"
+}
+```
+
+**Request 예시**:
+```json
+{
+  "file": file,
+  "store_name": "양우양꼬치"
+}
+```
+
+**Response (200 OK)**:
+```json
+{
+  "success": true,
+  "process_time": 1.43,
+  "is_valid": true,
+  "message": "영수증 일치"
+}
+```
+
+
 #### FUNCTION_NAME 리스트
 
-| Request Method | URL                     | FUNCTION_NAME            |
-| -------------- | ----------------------- | ------------------------ |
-| POST           | /api/v1/recommendations | RESTAURANT_RECOMMEND<br> |
-| POST           | /api/v2/classify        | CLASSIFY_STRING          |
+| Request Method | URL                         | FUNCTION_NAME            |
+| -------------- | --------------------------- | ------------------------ |
+| POST           | /api/v1/recommendations     | RESTAURANT_RECOMMEND<br> |
+| POST           | /api/v2/classify            | CLASSIFY_STRING          |
+| POST           | /api/v1/vallidation-receipt | VALIDATION_RECEIPT       |
 
 
 #### Status Code
