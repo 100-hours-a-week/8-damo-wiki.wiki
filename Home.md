@@ -76,7 +76,7 @@
       <img src="https://github.com/tn-als.png" width="120" alt="tn-als" /><br/>
       <a href="https://github.com/tn-als">@tn-als</a>
     </td>
-    <td align="center">Cloud</td>
+    <td align="center">아키텍처 설계 및 부하테스트</td>
   </tr>
   <tr>
     <td align="center">Cloud</td>
@@ -84,7 +84,7 @@
       <img src="https://github.com/solyrion.png" width="120" alt="solyrion" /><br/>
       <a href="https://github.com/solyrion">@solyrion</a>
     </td>
-    <td align="center">Cloud</td>
+    <td align="center">아키텍처 설계 및 구성</td>
   </tr>
 </table>
 <br>
