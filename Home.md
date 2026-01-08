@@ -46,7 +46,7 @@
       <img src="https://github.com/KT20201224.png" width="120" alt="KT20201224" /><br/>
       <a href="https://github.com/KT20201224">@KT20201224</a>
     </td>
-    <td align="center">추천 모델 설계<br/>llm 파인 튜닝<br/></td>
+    <td align="center">- 추천 모델 설계<br/>- llm 파인 튜닝<br/></td>
   </tr>
   <tr>
     <td align="center">AI</td>
