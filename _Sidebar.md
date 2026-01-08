@@ -30,7 +30,7 @@
 
 ## 인공지능 AI
 - [[AI] 모델 API 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)
-- [[AI] 모델 추론 성능 최적화](모델-성능-추론-최적화)
+- [[AI] 모델 추론 성능 최적화](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-%EC%B6%94%EB%A1%A0-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94)
 - [[AI] 서비스 아키텍처 모듈화](서비스-아키텍처-모듈화)
 
 ## 클라우드 CL
