@@ -39,6 +39,17 @@ Azure | D2ads v5 (2 vCPU, 8GiB) | - | $61.99/mo (1년 플랜 시)
 OCI (Oracle Cloud) | Ampere A1 Flex (2 OCPU + 8GB) | $0.032/h (= 2×$0.01 + 8×$0.0015) | $23.04/mo
 Scaleway | POP2-2C-8G (2 vCPU, 8GB) | €0.0735/h | €53.65/mo
 
+<details>
+<summary>출처</summary>
+<div markdown="1">
+<img width="676" height="98" alt="aws" src="https://github.com/user-attachments/assets/bb43ef30-4232-407a-9b06-26fdc39314e3" />
+<img width="1088" height="458" alt="gcp" src="https://github.com/user-attachments/assets/78510ae6-67ae-471e-ab1a-2ac9ae0fa166" />
+<img width="1309" height="177" alt="azure" src="https://github.com/user-attachments/assets/b712a390-77d6-405e-8d7c-554ea17a2daa" />
+<img width="953" height="176" alt="oracle" src="https://github.com/user-attachments/assets/5f4700a4-9cc9-4fa1-b284-cd83f1f62a2d" />
+<img width="1039" height="112" alt="scaleway" src="https://github.com/user-attachments/assets/39cf8dc4-9660-4cee-9f1e-3281bea7a188" />
+</div>
+</details>
+
 ### Nginx 선택 이유
 #### 현재 기준 필요한 기능
 - 정적 파일 서빙
