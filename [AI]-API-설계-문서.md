@@ -53,7 +53,6 @@ class UserData(BaseModel):
     """사용자 데이터 모델(사용자 특이사항은 별도의 mongoDB에서 조회)"""
     id: int = Field(..., description="사용자 테이블의 PK (snowflake)", example=123456789)
     email: str = Field(..., max_length=100, description="소셜 가입 계정 이메일")
-    password: Optional[str] = Field(None, max_length=255, description="SHA256 암호화된 비밀번호")
     nickname: str = Field(
         ..., 
         min_length=1, 
