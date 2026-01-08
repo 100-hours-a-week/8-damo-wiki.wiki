@@ -103,8 +103,6 @@ class DiningData(BaseModel):
 ```python
 class RecommendationRequest(BaseModel):
     """식당 추천 요청"""
-    group_id: str = Field(..., description="회식 그룹 ID") // integer?
-    dinner_id: str = Field(..., description="회식 ID").   // integer?
     user_data: List[UserData] = Field(..., description="회식에 참여하는 사용자 데이터 목록(list)")
     dining_data: DiningData = Field(..., description="회식 데이터 목록(dict)")
     # 리뷰 데이터는 mongoDB에서 직접 조회
@@ -125,8 +123,6 @@ class RecommendationResponse(BaseModel):
     """식당 추천 응답"""
     success: bool = Field(..., description="작업 성공 여부")
     process_time: float = Field(..., description="서버 프로세스 시간")
-    group_id: str = Field(..., description="회식 그룹 ID")
-    dinner_id: str = Field(..., description="회식 ID")
     recommendations: List[RecommendedItem] = Field(..., description="추천된 식당 목록(list)")
     total_count: int = Field(..., ge=0, le=50, description="추천된 식당 목록의 총 개수")
 ```
@@ -282,7 +278,6 @@ Backend
 - 추천 사유 자동 생성
 
 **입력 데이터**:
-- `group_id`, `dinner_id`: 그룹 및 회식 식별자
 - `user_data` (List): 참여 사용자 정보 (알레르기, 비선호 음식 포함)
 - `dining_data` (Dict): 회식 정보 (예산, 날짜, 투표 마감일)
 - **MongoDB 내부 조회**: 
@@ -292,7 +287,6 @@ Backend
 **출력 데이터**:
 - `success`: 작업 성공 여부
 - `process_time`: 서버 처리 시간
-- `group_id`, `dinner_id`: 요청 식별자
 - `recommendations` (List): 추천 식당 목록 (최대 50개)
   - `restaurant_id`: 식당 고유 ID
   - `restaurant_name`: 식당 이름
@@ -450,8 +444,6 @@ Backend → Frontend
 **Request Body**:
 ```json
 {
-  "group_id": "string",
-  "dinner_id": "string"
   "user_data": [
     {
       "id": "integer",
