@@ -29,13 +29,13 @@
 - AWS는 컴퓨트/네트워크/스토리지/DB/보안/분석/서버리스/컨테이너/IoT 등 서비스 종류와 파생 옵션 많음
     - 서비스 커버리지, 옵셥의 세분화(깊이), 실제 운영 사례, 서비스 성숙도, 서비스 간 통합 경험(로그, 모니터링)등
 
-클라우드 | 스펙이 비슷한 타입 | 시간당 | 월(720h)
+클라우드 | 스펙이 비슷한 타입 | 시간당 | 2주(336h)
 -- | -- | -- | --
-AWS | t4g.large (2 vCPU, 8GiB) | $0.0867/h | $62.424/mo
-GCP | e2-standard-2 (2 vCPU, 8GiB) | $0.07/h | $49.92/mo
+AWS | t4g.large (2 vCPU, 8GiB) | $0.0867/h | $29.13/mo
+GCP | e2-standard-2 (2 vCPU, 8GiB) | $0.07/h | $23.52/mo
 Azure | D2ads v5 (2 vCPU, 8GiB) | - | $61.99/mo (1년 플랜 시)
-OCI (Oracle Cloud) | Ampere A1 Flex (2 OCPU + 8GB) | $0.032/h (= 2×$0.01 + 8×$0.0015) | $23.04/mo
-Scaleway | POP2-2C-8G (2 vCPU, 8GB) | €0.0735/h | €53.65/mo
+OCI (Oracle Cloud) | Ampere A1 Flex (2 OCPU + 8GB) | $0.032/h (= 2×$0.01 + 8×$0.0015) | $10.75/mo
+Scaleway | POP2-2C-8G (2 vCPU, 8GB) | €0.0735/h | €24.69/mo
 
 <details>
 <summary>출처</summary>
