@@ -52,7 +52,7 @@ class DislikeType(str, Enum):
 class UserData(BaseModel):
     """사용자 데이터 모델(사용자 특이사항은 별도의 mongoDB에서 조회)"""
     id: int = Field(..., description="사용자 테이블의 PK (snowflake)", example=123456789)
-    email: str = Field(..., max_length=100, description="소셜 가입 계정 이메일")
+    email: str = Field(..., max_length=100, description="소셜 가입 계정 이메일(성향을 분석하기 위함)")
     nickname: str = Field(
         ..., 
         min_length=1, 
@@ -62,10 +62,10 @@ class UserData(BaseModel):
     )
     gender: Gender = Field(..., description="성별 (MALE, FEMALE)")
     age_group: AgeGroup = Field(..., description="연령대")
-    is_push_notification_allowed: bool = Field(default=False, description="푸시 알림 허용 여부")
+    is_push_notification_allowed: bool = Field(default=False, description="푸시 알림 허용 여부(계획적인지 아닌지)")
     created_at: datetime = Field(..., description="생성 일시")
     updated_at: datetime = Field(..., description="수정 일시")
-    withdraw_at: Optional[datetime] = Field(None, description="사용자 탈퇴 일시")
+    withdraw_at: Optional[datetime] = Field(None, description="사용자 탈퇴 일시(탈퇴와 리뷰를 연관지어서 식당이 마음에 안들었을수도 있음)")
     is_withdraw: bool = Field(default=False, description="탈퇴 여부")
     allergies: List[AllergyType] = Field(default_factory=list, description="알레르기 정보 목록")
     dislikes: List[DislikeType] = Field(default_factory=list, description="비선호 음식 정보 목록")
@@ -90,7 +90,6 @@ class DiningData(BaseModel):
     dining_date: datetime = Field(..., description="회식 진행 날짜")
     vote_due_date: datetime = Field(..., description="투표 마감 날짜")
     budget: int = Field(..., description="회식 진행 예산")
-    status: DiningStatus = Field(..., description="회식의 진행 상태")
     created_at: datetime = Field(..., description="생성 일시")
 ```
 ---
@@ -114,12 +113,13 @@ class RecommendedItem(BaseModel):
     restaurant_name : str = Field(..., description="식당 이름")
     reasoning_description: str = Field(..., max_length=500, description="추천 사유")
     relevance_score: float = Field(..., description="추천 적합도 점수")
-    address: str = Field(..., description="식당 주소")
+    address_name: str = Field(..., description="전체 지번 주소")
+    # 응답 데이터를 백엔드와 논의해서 책임 소재를 확실히 할것
 
 class RecommendationResponse(BaseModel):
     """식당 추천 응답"""
     success: bool = Field(..., description="작업 성공 여부")
-    precess_time: float = Field(..., description="서버 프로세스 시간")
+    process_time: float = Field(..., description="서버 프로세스 시간")
     group_id: str = Field(..., description="회식 그룹 ID")
     dinner_id: str = Field(..., description="회식 ID")
     recommendations: List[RecommendedItem] = Field(..., description="추천된 식당 목록(list)")
@@ -133,8 +133,8 @@ class ReviewData(BaseModel):
     id: int = Field(..., description="리뷰 테이블의 PK (snowflake)", example=1234567890)
     restaurants_id: int = Field(..., description="식당 테이블 PK")
     users_id: int = Field(..., description="사용자 테이블 PK")
-    rating: int = Field(..., ge=0, le=5, description="별점 (tinyint)")
-    comment: Optional[str] = Field(None, description="리뷰 상세 내용 (text)")
+    rating: int = Field(..., ge=0, le=5, description="별점")
+    comment: Optional[str] = Field(None, description="리뷰 상세 내용")
     created_at: datetime = Field(..., description="생성 일시")
 
 ```
@@ -144,7 +144,6 @@ class ReviewData(BaseModel):
 class RestaurantData(BaseModel):
     """식당 데이터 모델 (카카오 로컬 API 기반)"""
     address_name: str = Field(..., description="전체 지번 주소")
-    category_group_code: str = Field(..., description="카테고리 그룹 코드 (예: FD6)")
     category_group_name: str = Field(..., description="카테고리 그룹 명 (예: 음식점)")
     category_name: str = Field(..., description="카테고리 이름")
     distance: str = Field(..., description="중심좌표로부터의 거리 (단위: m)")
@@ -155,7 +154,6 @@ class RestaurantData(BaseModel):
     road_address_name: str = Field(..., description="전체 도로명 주소")
     x: str = Field(..., description="X 좌표 (경도, Longitude)")
     y: str = Field(..., description="Y 좌표 (위도, Latitude)")
-    category_type: str = Field(..., description="카테고리 타입 (예: 음식점)")
     reviews: List[RestaurantReviewData] = Field(default_factory=list, description="식당 리뷰 목록")
 
 ```
@@ -166,9 +164,11 @@ class RestaurantReviewData(BaseModel):
     """식당별 개별 리뷰 데이터 모델 (크롤링 데이터 등)"""
     nickname: str = Field(..., description="리뷰어 닉네임")
     rating: int = Field(..., description="평점")
+    prev_review_count: int = Field(..., description="지난 후기 수")
     average_rating: int = Field(..., description="리뷰어 평균 평점")
     follower: int = Field(..., description="리뷰어 팔로워 수")
     created_at: datetime = Field(..., description="리뷰 생성 일시")
+    categorical_tag: str = Field(..., description="카카오맵 제공 태그")
     content: str = Field(..., description="리뷰 내용")
     image_url: List[str] = Field(default_factory=list, description="이미지 URL 목록")
     like: int = Field(..., description="좋아요 수")
@@ -198,7 +198,7 @@ class ClassifyAnalysis(BaseModel):
 class ClassifyResponse(BaseModel):
     """개인 특성 분석 응답"""
     success: bool = Field(..., description="작업 성공 여부")
-    precess_time: float = Field(..., description="서버 프로세스 시간")
+    process_time: float = Field(..., description="서버 프로세스 시간")
     user_id: int = Field(..., description="회식에 참여하는 사용자 ID")
     otherCharacteristics: str = Field(..., description="기타 특성")
     analysis: ClassifyAnalysis = Field(..., description="분석된 내용")
