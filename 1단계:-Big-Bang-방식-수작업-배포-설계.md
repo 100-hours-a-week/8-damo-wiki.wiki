@@ -33,7 +33,7 @@
 
 클라우드 | 스펙이 비슷한 타입 | 시간당 | 월(720h)
 -- | -- | -- | --
-AWS | t4g.large (2 vCPU, 8GiB) | $0.0867/h | $62.424mo
+AWS | t4g.large (2 vCPU, 8GiB) | $0.0867/h | $62.424/mo
 GCP | e2-standard-2 (2 vCPU, 8GiB) | $0.07/h | $49.92/mo
 Azure | D2ads v5 (2 vCPU, 8GiB) | - | $61.99/mo (1년 플랜 시)
 OCI (Oracle Cloud) | Ampere A1 Flex (2 OCPU + 8GB) | $0.032/h (= 2×$0.01 + 8×$0.0015) | $23.04/mo
