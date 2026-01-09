@@ -27,6 +27,7 @@
 - [ERD Cloud](https://www.erdcloud.com/d/8sb4ZNQirN65NWAMK)
 - [테이블 정의서](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 - [API 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/API-%EC%84%A4%EA%B3%84)
+- [API 명세서 google sheets](https://docs.google.com/spreadsheets/d/1kSJhraDg7dMm2qOmhys6x7OkUiIncwSPR0cxtFuS9oA/edit?gid=1878554884#gid=1878554884)
 
 ## 인공지능 AI
 - [[AI] 모델 API 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)
