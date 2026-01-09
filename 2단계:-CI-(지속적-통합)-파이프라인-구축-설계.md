@@ -313,7 +313,7 @@ jobs:
                ${{ secrets.DISCORD_WEBHOOK_URL }}
 ```
 
-- BE (spring)
+- BE (Spring)
 
 ```yaml
 # .github/workflows/backend-ci.yml
@@ -383,12 +383,12 @@ jobs:
                -d "{\"username\": \"Backend CI\", \"content\": \"📦 Backend CI 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
                ${{ secrets.DISCORD_WEBHOOK_URL }}
 ```
-- AI (fastapi)
+- AI (FastAPI)
 
 ```yaml
 # .github/workflows/fastapi-ai-ci.yml
 
-name: FastAPI + AI Model CI
+name: FastAPI CI
 
 on:
   pull_request:
