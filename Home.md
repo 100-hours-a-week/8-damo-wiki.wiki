@@ -54,7 +54,7 @@
       <img src="https://github.com/james0103.png" width="120" alt="james0103" /><br/>
       <a href="https://github.com/james0103">@james0103</a>
     </td>
-    <td align="center">AI</td>
+    <td align="center">AI 서빙 파이프라인 구축</td>
   </tr>
   <tr>
     <td align="center">FullStack</td>
