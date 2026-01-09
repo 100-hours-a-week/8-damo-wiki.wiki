@@ -14,5 +14,5 @@
 자동 빌드 및 테스트를 위한 통합 프로세스 설계
 
 
-## [3단계: CD 파이프라인 구축 설계]()
+## [3단계: CD 파이프라인 구축 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/3%EB%8B%A8%EA%B3%84:-CD(%EC%A7%80%EC%86%8D%EC%A0%81-%EB%B0%B0%ED%8F%AC)-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95)
 운영 환경 자동 배포 및 롤백 전략 수립
