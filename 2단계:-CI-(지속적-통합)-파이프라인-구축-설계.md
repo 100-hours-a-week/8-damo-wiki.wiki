@@ -398,11 +398,11 @@ jobs:
   fastapi-ai-ci:
     name: FastAPI Server Test and Model Validation
     runs-on: ubuntu-latest  # GitHub Actions에서 사용하는 가상 환경 (우분투)
-		
-		env:
-		  # fake model을 활용해서 추론 경로 테스트.
-		  MODEL_BACKEND: fake
-		  
+    	
+    env:
+    # fake model을 활용해서 추론 경로 테스트.
+    MODEL_BACKEND: fake
+    	  
     steps:
     # 1. GitHub 리포지토리 코드 체크아웃
     - name: Checkout Repository
