@@ -145,8 +145,8 @@ CI 도입의 핵심: **검증이 수행되는 시점과 자동 검증**
 
 | 조건 | 설명 |
 | --- | --- |
-| main 브랜치 Push or PR Merge | 전체(CI/CD) 파이프라인 진행 |
-| dev 브랜치 Push or PR Merge | CI 파이프라인 진행 |
+| main 브랜치 PR Merge | 전체(CI/CD) 파이프라인 진행 |
+| dev 브랜치 PR Merge | CI 파이프라인 진행 |
 | PR 생성 | CI 파이프라인 진행 |
 
 ### 4.3 브랜치 특성
