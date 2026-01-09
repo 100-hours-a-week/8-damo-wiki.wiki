@@ -327,3 +327,237 @@ V2에서는 멀티 인스턴스 구성 + 로드밸런서 적용 이후 Rolling �
 ### 알림
 
 - 배포 성공/실패/롤백 결과를 Discord로 공유
+
+# 5. CD workflow YAML
+### FE(Next.js)
+```yaml
+# .github/workflows/frontend-cd-prod.yml
+
+name: Frontend CD 
+
+on:
+  workflow_run:
+    workflows: ["Frontend CI"]
+    types: [completed]
+    branches: [main]
+
+env:
+  HOST: ${{ secrets.FRONT_PROD_SERVER_HOST }}
+  REMOTE_DIR: /opt/frontend
+  ARTIFACT_NAME: next-standalone
+  ARTIFACT_FILE: next-standalone.tar.gz
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Debug (run ids)
+        run: |
+          echo "CD run_id=${{ github.run_id }}"
+          echo "Triggered CI run_id=${{ github.event.workflow_run.id }}"
+          echo "Triggered CI head_sha=${{ github.event.workflow_run.head_sha }}"
+
+      - name: Download Frontend Artifact from CI run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Upload Artifact to Server (SCP)
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: dist/${{ env.ARTIFACT_FILE }}
+          target: ${{ env.REMOTE_DIR }}/incoming/
+
+      - name: Deploy via SSH (run deploy.sh)
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            set -e
+            cd ${{ env.REMOTE_DIR }}
+
+            echo "Artifact: ${{ env.REMOTE_DIR }}/incoming/${{ env.ARTIFACT_FILE }}"
+
+            chmod +x deploy.sh
+            ./deploy.sh "${{ env.REMOTE_DIR }}/incoming/${{ env.ARTIFACT_FILE }}"
+
+      - name: Send notification
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          curl -H "Content-Type: application/json" \
+               -X POST \
+               -d "{\"username\":\"CD Bot\",\"content\":\"🖥️ Frontend PROD CD: **${STATUS}**\"}" \
+               ${{ secrets.DISCORD_WEBHOOK_URL }}
+```
+### BE(Spring)
+```yaml
+# .github/workflows/backend-cd-prod.yml
+
+name: Backend CD
+
+on:
+  workflow_run:
+    workflows: ["Backend CI"]
+    types: [completed]
+    branches: [main]
+
+env:
+  HOST: ${{ secrets.BACK_PROD_SERVER_HOST }}
+  REMOTE_DIR: /opt/springboot/production
+  INCOMING_DIR: /opt/springboot/production/incoming
+  ARTIFACT_NAME: springboot-jar
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Debug (run ids)
+        run: |
+          echo "CD run_id=${{ github.run_id }}"
+          echo "Triggered CI run_id=${{ github.event.workflow_run.id }}"
+          echo "Triggered CI head_sha=${{ github.event.workflow_run.head_sha }}"
+
+      - name: Download JAR artifact from triggering CI run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # jar 1개를 app.jar로 통일
+      - name: Normalize downloaded JAR to app.jar
+        run: |
+          set -e
+          ls -al dist
+
+          JAR_PATH="$(ls -1 dist/*.jar | head -n 1)"
+          if [ -z "$JAR_PATH" ]; then
+            echo "❌ No JAR found in dist/"
+            exit 1
+          fi
+
+          echo "Selected JAR: $JAR_PATH"
+          cp "$JAR_PATH" dist/app.jar
+          
+      - name: Upload app.jar to Server (SCP)
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: dist/app.jar
+          target: ${{ env.INCOMING_DIR }}/
+
+      - name: Deploy via SSH (run deploy.sh)
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            set -e
+            cd ${{ env.REMOTE_DIR }}
+
+            echo "JAR path: ${{ env.INCOMING_DIR }}/app.jar"
+
+            chmod +x deploy.sh
+            ./deploy.sh "${{ env.INCOMING_DIR }}/app.jar"
+
+      - name: Send notification
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          curl -H "Content-Type: application/json" \
+               -X POST \
+               -d "{\"username\":\"CD Bot\",\"content\":\"🛠️ Backend PROD CD: **${STATUS}**\"}" \
+               ${{ secrets.DISCORD_WEBHOOK_URL }}
+```
+### AI(FastAPI)
+```yaml
+# .github/workflows/fastapi-cd-prod.yml
+
+name: FastAPI CD
+
+on:
+  workflow_run:
+    workflows: ["FastAPI"]
+    types: [completed]
+    branches: [main]
+
+env:
+  HOST: ${{ secrets.AI_PROD_SERVER_HOST }}
+  REMOTE_DIR: /opt/fastapi/production
+  INCOMING_DIR: /opt/fastapi/production/incoming
+  ARTIFACT_NAME: fastapi-app
+  ARTIFACT_FILE: fastapi-app.tar.gz
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Debug (run ids)
+        run: |
+          echo "CD run_id=${{ github.run_id }}"
+          echo "Triggered CI run_id=${{ github.event.workflow_run.id }}"
+          echo "Triggered CI head_sha=${{ github.event.workflow_run.head_sha }}"
+
+      - name: Download FastAPI artifact from triggering CI run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Upload fastapi-app.tar.gz to Server (SCP)
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: dist/${{ env.ARTIFACT_FILE }}
+          target: ${{ env.INCOMING_DIR }}/
+
+      - name: Deploy via SSH (run deploy.sh)
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            set -e
+            cd ${{ env.REMOTE_DIR }}
+
+            echo "TAR path: ${{ env.INCOMING_DIR }}/${{ env.ARTIFACT_FILE }}"
+
+            chmod +x deploy.sh
+            ./deploy.sh "${{ env.INCOMING_DIR }}/${{ env.ARTIFACT_FILE }}"
+
+      - name: Send notification
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          curl -H "Content-Type: application/json" \
+               -X POST \
+               -d "{\"username\":\"CD Bot\",\"content\":\"🤖 FastAPI PROD CD: **${STATUS}**\"}" \
+               ${{ secrets.DISCORD_WEBHOOK_URL }}
+```
