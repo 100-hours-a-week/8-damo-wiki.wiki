@@ -447,7 +447,7 @@ jobs:
 
           JAR_PATH="$(ls -1 dist/*.jar | head -n 1)"
           if [ -z "$JAR_PATH" ]; then
-            echo "❌ No JAR found in dist/"
+            echo "No JAR found in dist/"
             exit 1
           fi
 
