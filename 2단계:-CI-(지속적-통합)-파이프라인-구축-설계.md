@@ -223,7 +223,7 @@ CI 도입의 핵심: **검증이 수행되는 시점과 자동 검증**
 
 <img width="1000" height="600" alt="image" src="https://github.com/user-attachments/assets/95532f4d-d8a0-4330-b569-4b514275b145" />
 
-## GitHub Actions workflow YAML
+## CI workflow YAML
 
 - FE (Next.js)
 
