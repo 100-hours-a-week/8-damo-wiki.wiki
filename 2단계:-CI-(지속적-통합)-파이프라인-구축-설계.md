@@ -398,46 +398,81 @@ jobs:
   fastapi-ai-ci:
     name: FastAPI Server Test and Model Validation
     runs-on: ubuntu-latest  # GitHub Actions에서 사용하는 가상 환경 (우분투)
-
-    env:
-      # fake model을 활용해서 추론 경로 테스트.
-      MODEL_BACKEND: fake
-
+		
+		env:
+		  # fake model을 활용해서 추론 경로 테스트.
+		  MODEL_BACKEND: fake
+		  
     steps:
-      # 1. GitHub 리포지토리 코드 체크아웃
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+    # 1. GitHub 리포지토리 코드 체크아웃
+    - name: Checkout Repository
+      uses: actions/checkout@v4
 
-      # 2. Python 3.10 설치
-      - name: Set up Python
-        uses: actions/setup-python@v5
+    # 2. Python 3.10 설치
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+        cache: "pip"
+        cache-dependency-path: |
+          requirements.txt
+
+    # 3. 의존성 설치
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip               # pip 최신화
+        pip install -r requirements.txt                   # 프로젝트 기본 의존성 설치
+        pip install pytest                                # 테스트 프레임워크 설치
+
+    # 4. 유닛 테스트 실행
+    - name: Run Unit Tests (pytest)
+      run: |
+        pytest tests/                                     # tests 디렉토리 내 테스트 실행
+        
+    # 5. 배포용 패키징 (코드 + requirements만, 모델 제외)
+    - name: Package FastAPI app (tar.gz)
+      run: |
+        set -e
+        rm -rf dist
+        mkdir -p dist/fastapi_app
+
+        # 프로젝트 구조에 맞춰 포함할 것들 복사
+        # (예: app/ 폴더 기반)
+        if [ -d "app" ]; then
+          cp -r app dist/fastapi_app/app
+        fi
+
+        # (예: main.py 기반이면 포함)
+        if [ -f "main.py" ]; then
+          cp main.py dist/fastapi_app/main.py
+        fi
+
+        # requirements는 필수
+        cp requirements.txt dist/fastapi_app/requirements.txt
+
+        # 불필요 파일 제거(안전장치)
+        find dist/fastapi_app -type d -name "__pycache__" -prune -exec rm -rf {} +
+        find dist/fastapi_app -type f -name "*.pyc" -delete
+
+        # tar.gz 생성 
+        tar -czf dist/fastapi-app.tar.gz -C dist/fastapi_app .
+
+      - name: Upload FastAPI Deploy Artifact (tar.gz)
+        uses: actions/upload-artifact@v4
         with:
-          python-version: '3.10'
-          cache: "pip"
-          cache-dependency-path: |
-            requirements.txt
+          name: fastapi-app
+          path: dist/fastapi-app.tar.gz
 
-      # 3. 의존성 설치
-      - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip               # pip 최신화
-          pip install -r requirements.txt                   # 프로젝트 기본 의존성 설치
-          pip install pytest                                # 테스트 프레임워크 설치
-
-      # 4. 유닛 테스트 실행
-      - name: Run Unit Tests (pytest)
-        run: |
-          pytest tests/  # tests 디렉토리 내 테스트 실행
-
-      # 7. Discord Webhook으로 CI 결과 알림 전송 (성공/실패 여부 상관없이 항상 실행됨)
-      - name: Notify Discord (always)
-        if: always()
-        run: |
-          STATUS="${{ job.status }}"  # CI 성공/실패 상태
-          curl -H "Content-Type: application/json" \
-               -X POST \
-               -d "{\"username\": \"CI Bot\", \"content\": \"📢 FastAPI + AI Model CI 실행 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
-               ${{ secrets.DISCORD_WEBHOOK_URL }}
+    # 7. Discord Webhook으로 CI 결과 알림 전송 (성공/실패 여부 상관없이 항상 실행됨)
+    - name: Notify Discord (always)
+      if: always()
+      run: |
+        STATUS="${{ job.status }}"  # CI 성공/실패 상태
+        curl -H "Content-Type: application/json" \\
+             -X POST \\
+             -d "{\\"username\\": \\"CI Bot\\", \\"content\\": \\"📢 FastAPI + AI Model CI 실행 결과: **${STATUS}**\\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{
+             github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\\"}" \\
+             ${{ secrets.DISCORD_WEBHOOK_URL }}
 ```
 
 ## 추가: GitHub Actions Artifacts upload 및 retention 전략
