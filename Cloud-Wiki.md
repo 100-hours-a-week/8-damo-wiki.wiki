@@ -10,7 +10,7 @@
 초기 서버 수작업 배포 방식 설계 및 리스크 도출
 
 
-## <span style="color: #008000">[2단계: CI 파이프라인 구축 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/2%EB%8B%A8%EA%B3%84:-CI-(%EC%A7%80%EC%86%8D%EC%A0%81-%ED%86%B5%ED%95%A9)-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-%EC%84%A4%EA%B3%84)
+## <span style="color:#008000">[2단계: CI 파이프라인 구축 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/2%EB%8B%A8%EA%B3%84:-CI-(%EC%A7%80%EC%86%8D%EC%A0%81-%ED%86%B5%ED%95%A9)-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-%EC%84%A4%EA%B3%84)
 자동 빌드 및 테스트를 위한 통합 프로세스 설계</span>
 
 
