@@ -30,38 +30,66 @@ CI 없이 사람이 직접 빌드 및 테스트를 수행하고 확인하는 방
 
 ## 2. **CI 도구 선택**
 
-### 선택 도구: GitHub Actions
+### 2.1 GitHub Actions를 선택한 이유
 
-### 이유
+1. **빠른 구축**  
+   지금은 고도화보다 **빠르게 CI/CD를 붙여서 돌아가게 하는 것**이 목표
 
-- 현재 프로젝트는 FE, BE, AI 모두 GitHub 저장소를 중심으로 관리
+2. **GitHub 기반 개발 흐름과 자연스럽게 연결**  
+   코드, PR, 리뷰, 이슈 관리가 GitHub 중심이라 **GitHub Actions CI/CD가 가장 직관적**
 
-- CI 도입의 목적은 코드 변경 흐름(푸시, PR, 태그)에 맞춰 지속 가능한 품질 관리와 협업 프로세스 자동화 체계를 구축하는 것
+3. **운영 부담이 낮음**  
+   Jenkins처럼 CI 서버, 플러그인, 에이전트를 직접 운영할 정도로 프로젝트 규모가 크지 않고 팀의 인력과 시간이 제한적
 
-- MVP 단계에서는 기능 개발 과정에서 잦은 Push/Merge가 발생하므로, 이를 빠르게 흡수할 수 있는 신속한 CI/CD 파이프라인 구성 필요
+4. **버전 관리가 쉬움**  
+   워크플로우를 YAML로 관리해서 변경 이력 추적 및 리뷰가 가능
 
-- Jenkins나 GitLab CI는 파이프라인이 복잡해질수록 더 폭넓은 커스터마이징이 가능하지만, 그만큼 초기 구축과 운영(서버/러너 관리, 설정 유지보수 등)에 드는 비용 증가
+---
 
-- 따라서 MVP 단계에서는 과도한 운영 부담을 줄이고 저장소 중심으로 빠르게 표준화를 적용할 수 있는 방식이 더 적합하다고 판단
+### 비교표
 
-- 이 기준에서 GitHub Actions는 저장소 이벤트와 자연스럽게 연동되고, 별도의 CI 서버 운영 없이도 워크플로우를 저장소에 코드로 관리할 수 있다고 판단
+| Feature | Jenkins | GitHub Actions | GitLab CI/CD |
+| --- | --- | --- | --- |
+| Ease of Setup | Moderate to Hard (self-hosted) | Easy (cloud-based) | Easy (cloud-based) |
+| Customization | Extensive | Moderate | High |
+| Integration | Plugin-based | GitHub-native | GitLab-native |
+| Security Features | Plugin-dependent | Basic | Built-in DevSecOps |
+| Best Hosting | Self-hosted | Cloud-hosted | Hybrid (cloud or self-hosted) |
+| Learning Curve | Steep | Minimal | Moderate |
+| Community Support | Large, open-source | Growing | Large, integrated |
+| Cost | server cost | public: free / private: 2000min/month | public: free / private: 400min/month |
 
-#### GitHub Actions의 강점
+출처: https://dev.to/574n13y/jenkins-vs-github-actions-vs-gitlab-ci-2k35
 
-| **항목** | **설명** |
-| --- | --- |
-| 즉시 활용 가능 | GitHub 저장소에 `.github/workflows/` 디렉토리만 추가하면 별도 설정 없이 바로 CI 파이프라인 구성 가능 |
-| 외부 의존성 없음 | Jenkins, GitLab CI처럼 별도 서버나 러너 설치가 필요 없어 초기 진입 비용이 낮음 |
-| 표준 이벤트 지원 | `push`, `pull_request`, `release` 등 GitHub 중심의 워크플로와 유기적으로 동작 |
-| 보안성 확보 (Secrets 관리) | `GitHub Secrets`를 통해 SSH 키, AWS 인증 정보 등을 안전하게 암호화하여 관리 가능 |
-| 확장성 | Docker 빌드, AWS S3/ECS 배포, Slack/Discord 알림 등 다양한 액션으로 확장 가능 |
-| 유지보수 용이성 | 워크플로 설정이 코드(YAML)로 관리되므로 Git 기반 협업, 리뷰, 버전 추적이 쉬움 |
+- Jenkins: 운영, 관리 비용 비쌈  
+- GitHub Actions: GitHub 중심 프로젝트에 빠르게 붙이기 좋음  
+- GitLab CI/CD: 파이프라인 기능이 강하고, 자체호스팅/통합 DevSecOps까지 고려하면 장점이 큼  
 
-## 3.CI 도입 효과
+---
 
-**빅뱅 배포 방식에서는 배포 직전에 사람이 직접 빌드/테스트를 돌려 통과 여부를 확인한 뒤에야 병합 및 반영 가능**
+### 2.2 팀 상황
 
-CI를 도입하면 PR을 한 번 올리는 것만으로도 **빌드, 테스트가 자동 실행되어 결과가 즉시 공유**되므로, 매번 수동 검증을 반복하지 않아 **개발 시간 단축**
+- Jenkins를 운영할 만큼 **프로젝트 규모가 크지 않음**
+- 현재 코드를 **GitHub** 에서 관리
+- 목표는 최고급 파이프라인이 아니라 **빠르게 안정적인 자동화 파이프라인 확보**
+- DevOps 인력과 서버 자원이 제한적이기 때문에 **운영 부담 최소화**가 중요
+
+---
+
+### 2.3 GitHub Actions로 얻는 기대효과
+
+#### 개발/협업 효율
+
+- PR 생성 및 업데이트 시 **빌드와 테스트 자동 실행하여 파이프라인 결과가 기준**이 됨
+
+#### 배포 속도 및 일관성
+
+- main 병합, 태그 등 이벤트 기반으로 **배포 자동화**
+- 모든 배포 절차를 YAML 기반의 코드로 관리해 배포 재현성을 확보하고, 수동 작업 의존도 낮춤
+
+#### 운영 관점
+
+- Jenkins 대비 CI 서버 운영 부담이 적고, 파이프라인을 코드로 관리 가능
 
 ### 3.1 백엔드(Spring Boot)에서의 효과
 
@@ -197,198 +225,344 @@ CI 도입의 핵심: **검증이 수행되는 시점과 자동 검증**
 
 ## GitHub Actions workflow YAML
 
-- fe(next.js)
-    
-    ```yaml
-    # .github/workflows/frontend-ci.yml
-    
-    name: Frontend CI
-    
-    on:
-      pull_request:
-        branches: [ main, develop ]  # PR 발생 시 CI 트리거
-    
-    jobs:
-      frontend-ci:
-        runs-on: ubuntu-latest  # Node.js 환경 제공
-    
-        steps:
-        # 1. 코드 체크아웃
-        - name: Checkout repository
-          uses: actions/checkout@v4
-    
-        # 2. Node.js 설치 
-        - name: Setup Node.js
-          uses: actions/setup-node@v4
-          with:
-            node-version: '20'
-            cache: 'npm'
-    
-        # 3. 의존성 설치 (CI 캐시 최적화된 npm ci 사용)
-        - name: Install dependencies
-          run: npm ci
-    
-        # 4. 유닛 테스트 실행 (Jest 기반)
-        - name: Run Unit Tests (Jest)
-          run: npm run test
-    
-        # 5. 앱 빌드 (.next 디렉토리 생성)
-        - name: Build Next.js App
-          run: npm run build
-    
-        # 6. 빌드 결과 아티팩트 업로드 (.next 폴더)
-        - name: Upload .next Build Artifact
-          uses: actions/upload-artifact@v4
-          with:
-            name: nextjs-app
-            path: .next
-    
-        # 7. Discord 알림 전송 (성공/실패 관계없이 항상 실행됨)
-        - name: Notify Discord
-          if: always()
-          run: |
-            STATUS="${{ job.status }}"  # success / failure
-            curl -H "Content-Type: application/json" \
-                 -X POST \
-                 -d "{\"username\": \"Frontend CI\", \"content\": \"🖥️ Frontend CI 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
-                 ${{ secrets.DISCORD_WEBHOOK_URL }}
-    
-    ```
-    
-- backend(spring)
-    
-    ```yaml
-    # .github/workflows/backend-ci.yml
-    
-    name: Backend CI
-    
-    on:
-      pull_request:
-        branches: [main, develop]
-    
-    jobs:
-      backend-ci:
-        runs-on: ubuntu-latest
-    
-        steps:
-          - name: Checkout repository
-            uses: actions/checkout@v4
-    
-          - name: Make gradlew executable
-            run: chmod +x ./gradlew
-    
-          - name: Set up JDK
-            uses: actions/setup-java@v4
-            with:
-              distribution: temurin
-              java-version: "21"
-    
-          - name: Cache Gradle
-            uses: actions/cache@v4
-            with:
-              path: |
-                ~/.gradle/caches
-                ~/.gradle/wrapper
-              key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-              restore-keys: |
-                gradle-${{ runner.os }}-
-    
-          - name: Build Spring Boot Application
-            run: ./gradlew build
-    
-          - name: Run Integration Tests
-            run: ./gradlew integrationTest
-            continue-on-error: true
-    
-          - name: Upload JAR Artifact
-            uses: actions/upload-artifact@v4
-            with:
-              name: springboot-jar
-              path: |
-                build/libs/*.jar
-                !build/libs/*-plain.jar
-    
-          - name: Notify Discord
-            if: always()
-            run: |
-              STATUS="${{ job.status }}"
-              curl -H "Content-Type: application/json" \
-                   -X POST \
-                   -d "{\"username\": \"Backend CI\", \"content\": \"📦 Backend CI 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
-                   ${{ secrets.DISCORD_WEBHOOK_URL }}
-    
-        # 4. 단위 테스트 실행 (JUnit 기반)
-        # - name: Run Unit Tests
-        # run: ./gradlew test
-    
-        
-    ```
-    
-- ai(fastapi)
-    
-    ```yaml
-    # .github/workflows/fastapi-ai-ci.yml
-    
-    name: FastAPI + AI Model CI
-    
-    on:
-      pull_request:
-        branches: [ main, develop ]  # main, develop 브랜치로 PR 발생 시 CI 실행
-    
-    jobs:
-      fastapi-ai-ci:
-        name: FastAPI Server Test and Model Validation
-        runs-on: ubuntu-latest  # GitHub Actions에서 사용하는 가상 환경 (우분투)
-    
-        steps:
-        # 1. GitHub 리포지토리 코드 체크아웃
-        - name: Checkout Repository
-          uses: actions/checkout@v4
-    
-        # 2. Python 3.10 설치
-        - name: Set up Python
-          uses: actions/setup-python@v4
-          with:
-            python-version: '3.10'
-    
-        # 3. 의존성 설치
-        - name: Install Dependencies
-          run: |
-            python -m pip install --upgrade pip               # pip 최신화
-            pip install -r requirements.txt                   # 프로젝트 기본 의존성 설치
-            pip install pytest                                # 테스트 프레임워크 설치
-    
-        # 4. 유닛 테스트 실행
-        - name: Run Unit Tests (pytest)
-          run: |
-            pytest tests/                                     # tests 디렉토리 내 테스트 실행
-    
-        # 5. AI 모델 파일 존재 여부 확인
-        - name: Validate AI Model File (optional)
-          run: |
-            if [ -f "./models/my_model.pt" ]; then
-              echo "✅ 모델 파일 존재 확인 완료"
-            else
-              echo "❌ 모델 파일 누락" && exit 1              # 없으면 CI 실패 처리
-            fi
-    
-        # 6. 모델 파일을 GitHub Actions 아티팩트로 저장 (다음 워크플로에서 활용 가능)
-        - name: Save Artifacts (AI Model)
-          if: success()
-          uses: actions/upload-artifact@v4
-          with:
-            name: ai-model
-            path: ./models/my_model.pt
-    
-        # 7. Discord Webhook으로 CI 결과 알림 전송 (성공/실패 여부 상관없이 항상 실행됨)
-        - name: Notify Discord (always)
-          if: always()
-          run: |
-            STATUS="${{ job.status }}"  # CI 성공/실패 상태
-            curl -H "Content-Type: application/json" \
-                 -X POST \
-                 -d "{\"username\": \"CI Bot\", \"content\": \"📢 FastAPI + AI Model CI 실행 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{
-                 github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
-                 ${{ secrets.DISCORD_WEBHOOK_URL }}
-    
-    ```
+- FE (Next.js)
+
+```yaml
+# .github/workflows/frontend-ci.yml
+
+name: Frontend CI
+
+on:
+  pull_request:
+    branches: [ main, develop ]  # PR 발생 시 CI 트리거
+
+jobs:
+  frontend-ci:
+    runs-on: ubuntu-latest  # Node.js 환경 제공
+
+    steps:
+      # 1. 코드 체크아웃
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Node.js 설치
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # 3. 의존성 설치 (CI 캐시 최적화된 npm ci 사용)
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. (선택) 포맷 검증 - Prettier 쓰는 경우
+      - name: Check formatting (Prettier)
+        run: npm run format:check
+
+      # 5. Lint는 빌드 전에
+      - name: Run Lint (ESLint)
+        run: npm run lint
+
+      # 6. 유닛 테스트 실행 (Jest 기반)
+      - name: Run Unit Tests (Jest)
+        run: npm run test
+
+      # 7. 앱 빌드 (.next 디렉토리 생성)
+      - name: Build Next.js App
+        run: npm run build
+
+      # 8. SSR 배포용 패키징 (Next standalone 기준)
+      - name: Package Next.js standalone bundle
+        run: |
+          rm -rf deploy_fe
+          mkdir -p deploy_fe
+
+          # standalone 서버 실행 파일 + 필요한 node_modules 포함
+          cp -r .next/standalone/* deploy_fe/
+
+          # 정적 파일(필수)
+          mkdir -p deploy_fe/.next
+          cp -r .next/static deploy_fe/.next/static
+
+          # public (사용하면 필수)
+          if [ -d "public" ]; then
+            cp -r public deploy_fe/public
+          fi
+
+          # 런타임에서 필요하면 포함
+          cp package.json deploy_fe/package.json
+
+          tar -czf next-standalone.tar.gz -C deploy_fe .
+
+      # 9. 빌드 결과 아티팩트 업로드 (tar.gz)
+      - name: Upload Next.js Deploy Artifact (tar.gz)
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-standalone
+          path: next-standalone.tar.gz
+
+      # 10. Discord 알림 전송 (성공/실패 관계없이 항상 실행됨)
+      - name: Notify Discord
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"  # success / failure
+          curl -H "Content-Type: application/json" \
+               -X POST \
+               -d "{\"username\": \"Frontend CI\", \"content\": \"🖥️ Frontend CI 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
+               ${{ secrets.DISCORD_WEBHOOK_URL }}
+```
+
+- backend (spring)
+
+```yaml
+# .github/workflows/backend-ci.yml
+
+name: Backend CI
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  backend-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # 4. 단위 테스트 실행 (JUnit 기반)
+      - name: Run Unit Tests
+        run: ./gradlew test
+
+      - name: Run Integration Tests (if exists)
+        run: |
+          if ./gradlew -q tasks --all | grep -q "^integrationTest"; then
+            ./gradlew integrationTest
+          else
+            echo "integrationTest task not found. Skipping."
+          fi
+
+      - name: Build bootJar
+        run: ./gradlew bootJar
+
+      - name: Upload JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: springboot-jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-plain.jar
+
+      - name: Notify Discord
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          curl -H "Content-Type: application/json" \
+               -X POST \
+               -d "{\"username\": \"Backend CI\", \"content\": \"📦 Backend CI 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
+               ${{ secrets.DISCORD_WEBHOOK_URL }}
+```
+- ai (fastapi)
+
+```yaml
+# .github/workflows/fastapi-ai-ci.yml
+
+name: FastAPI + AI Model CI
+
+on:
+  pull_request:
+    branches: [ main, develop ]  # main, develop 브랜치로 PR 발생 시 CI 실행
+
+jobs:
+  fastapi-ai-ci:
+    name: FastAPI Server Test and Model Validation
+    runs-on: ubuntu-latest  # GitHub Actions에서 사용하는 가상 환경 (우분투)
+
+    env:
+      # fake model을 활용해서 추론 경로 테스트.
+      MODEL_BACKEND: fake
+
+    steps:
+      # 1. GitHub 리포지토리 코드 체크아웃
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Python 3.10 설치
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: "pip"
+          cache-dependency-path: |
+            requirements.txt
+
+      # 3. 의존성 설치
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip               # pip 최신화
+          pip install -r requirements.txt                   # 프로젝트 기본 의존성 설치
+          pip install pytest                                # 테스트 프레임워크 설치
+
+      # 4. 유닛 테스트 실행
+      - name: Run Unit Tests (pytest)
+        run: |
+          pytest tests/  # tests 디렉토리 내 테스트 실행
+
+      # 7. Discord Webhook으로 CI 결과 알림 전송 (성공/실패 여부 상관없이 항상 실행됨)
+      - name: Notify Discord (always)
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"  # CI 성공/실패 상태
+          curl -H "Content-Type: application/json" \
+               -X POST \
+               -d "{\"username\": \"CI Bot\", \"content\": \"📢 FastAPI + AI Model CI 실행 결과: **${STATUS}**\n🔗 [${{ github.repository }}@${{ github.ref_name }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\"}" \
+               ${{ secrets.DISCORD_WEBHOOK_URL }}
+```
+
+## 추가: GitHub Actions Artifacts upload 및 retention 전략
+
+### 목적
+
+아티팩트는 크게 2종류로 나눈다.
+
+1. **디버깅용 아티팩트**
+   - 빌드 및 테스트 실패 원인 분석을 빠르게 하기 위한 자료
+   - ex) 테스트 리포트, 커버리지, 린트 결과, 로그
+   - **리텐션 짧게(3~7일)**
+
+2. **배포용 아티팩트(Release Candidate / Deploy Package)**
+   - 서버로 전달할 실행 가능한 결과물
+   - ex) Spring jar, Next 빌드 결과물(standalone/out), FastAPI 패키지(zip)
+   - **리텐션 길게(14~30일, 브랜치에 따라 차등)**
+
+---
+
+### 브랜치별 리텐션 정책
+
+- **feature, refactor… 브랜치:** 3~7일
+  - 디버깅 목적 위주, 배포용 산출물은 원칙적으로 최소화
+- **develop:** 7~14일
+  - 통합 테스트와 QA 확인을 위한 산출물 보관
+- **main:** 30일
+  - 배포 추적/롤백/검증 근거로 보관 가치가 큼
+
+---
+
+### 운영 규칙
+
+1. **feature 브랜치에서는 디버깅용 아티팩트(리포트, 로그)만 업로드**하며, 리텐션은 **3~7일**로 제한
+2. **develop, main에서만 배포용 아티팩트를 업로드**
+   - develop: **7~14일** 보관
+   - main: **30일** 보관
+3. **빌드, 테스트 실패 시에는 배포용 아티팩트를 업로드하지 않음**  
+   대신 **테스트 리포트, 린트 결과, 로그 등 원인 분석용 자료만** 업로드하고 리텐션은 짧게(3~7일) 유지
+4. **린트, 포맷 검사는 빌드 전에 수행(Fail-fast)**  
+   포맷, 규칙 위반을 초기에 차단하여 빌드 시간을 낭비하지 않고, 실패한 빌드에서 불필요한 대용량 아티팩트가 쌓이지 않도록 함
+
+---
+
+## Spring Boot (Gradle)
+
+### 업로드 대상
+
+#### 디버깅용 (실패 시 우선 업로드)
+
+- `build/reports/tests/**` : 테스트 HTML 리포트
+- `build/test-results/**` : JUnit XML(실패 케이스 추적)
+- `build/reports/jacoco/**` : 커버리지 리포트
+
+#### 배포용 (성공 시 업로드)
+
+- `build/libs/*.jar` : 실행 JAR(배포 산출물)
+
+### 업로드 조건
+
+- **Lint, Format → Test → Build** 순으로 “fail-fast 적용”
+- 배포용 JAR는 **성공했을 때만** 업로드
+- 실패했을 때는 **리포트/결과만** 업로드
+
+### 리텐션
+
+- feature:
+  - 실패 리포트: 3일
+- develop:
+  - JAR: 7~14일
+  - 실패 리포트: 3일
+- main:
+  - JAR: 30일
+  - 리포트: 14~30일
+
+---
+
+## Next.js
+
+### SSR / Node 실행(서버에서 next start)
+
+#### 배포용 산출물
+
+- `.next/standalone/**`
+- `.next/static/**`
+- `public/**`
+- `package.json` (런타임 의존성 확인용)
+
+#### 디버깅용 산출물
+
+- ESLint 결과(로그)
+- 테스트 리포트(Jest 등 도입 시)
+
+#### 리텐션
+
+- feature:
+  - 실패 로그/리포트: 3일
+- develop:
+  - 배포 패키지 7~14일
+- main/release:
+  - 배포 패키지 30일
+
+---
+
+## FastAPI (Python)
+
+### 배포용 산출물
+
+- `app/**` (소스)
+- `requirements.txt`
+- `scripts/**`
+- `.env.example`
+
+→ 위 파일들을 묶어 **deploy-ai.zip** 으로 업로드
+
+### 디버깅용 산출물
+
+- pytest 결과: `pytest.xml`(JUnit 포맷) 또는 테스트 리포트 디렉토리
+- 커버리지 리포트가 있다면 포함
+
+### 리텐션
+
+- feature:
+  - 실패 리포트 3일
+- develop:
+  - 배포 패키지 7~14일
+- main:
+  - 배포 패키지 30일
