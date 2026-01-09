@@ -1,4 +1,4 @@
-# Rest API Best Practice
+# Rest API 설계 Best Practice
 
 “다모(그룹 참여자의 개인 특성을 분석하여 회식 장소를 추천하는 서비스)”의 REST API를 설계하면서 RESTful 원칙을 실제로 적용해보았습니다. 이 글에서는 프로젝트를 진행하며 학습하고 적용한 REST API 설계 원칙들을 작성했습니다.
 
