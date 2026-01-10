@@ -513,6 +513,18 @@ jobs:
              github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\\"}" \\
              ${{ secrets.DISCORD_WEBHOOK_URL }}
 ```
+## CI 캐시 전략
+### FE
+### npm 캐시 기반 의존성 설치 최적화
+- GitHub Actions 러너는 매 실행마다 새 환경이라, 기본적으로 `npm ci`가 의존성 패키지를 매번 다시 다운로드
+- `cache: 'npm'`을 사용하면 npm의 다운로드 캐시(`~/.npm`)를 재사용할 수 있어, 의존성 설치 시간을 단축하고 CI 실행 시간을 안정화
+- lockfile(예: `package-lock.json`)이 변경되면 캐시 키가 달라져 의존성 변화에 맞춰 캐시가 자연스럽게 갱신
+### BE
+### Gradle 의존성/래퍼 다운로드 결과 캐시
+- CI 러너는 매 실행마다 새 환경이기 때문에, 기본적으로 Gradle 의존성을 매번 다시 다운로드
+- 때문에 `build.gradle` / `gradle-wrapper.properties`가 자주 바뀌지 않는 구간에서는, 의존성 그래프가 거의 동일하므로 다운로드 작업이 반복
+- 따라서  `~/.gradle/caches`, `~/.gradle/wrapper`를 캐싱해 의존성 해석/다운로드 시간을 단축
+- `hashFiles('**/*.gradle*', '**/gradle-wrapper.properties')`로 키를 구성해, 의존성 선언이나 Gradle 버전이 바뀌면 캐시를 자동으로 갱신.
 
 ## 추가: GitHub Actions Artifacts upload 및 retention 전략
 
