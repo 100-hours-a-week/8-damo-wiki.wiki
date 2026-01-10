@@ -294,15 +294,25 @@ jobs:
           cp package.json deploy_fe/package.json
 
           tar -czf next-standalone.tar.gz -C deploy_fe .
+      # 9. Retention
+      - name: Decide artifact retention days
+        id: retention
+        run: |
+          if [[ "${{ github.base_ref }}" == "main" ]]; then
+            echo "days=30" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.base_ref }}" == "develop" ]]; then
+            echo "days=14" >> "$GITHUB_OUTPUT"
+          fi
 
-      # 9. 빌드 결과 아티팩트 업로드 (tar.gz)
+      # 10. 빌드 결과 아티팩트 업로드 (tar.gz)
       - name: Upload Next.js Deploy Artifact (tar.gz)
         uses: actions/upload-artifact@v4
         with:
           name: next-standalone
           path: next-standalone.tar.gz
+          retention-days: ${{ steps.retention.outputs.days }}
 
-      # 10. Discord 알림 전송 (성공/실패 관계없이 항상 실행됨)
+      # 11. Discord 알림 전송 (성공/실패 관계없이 항상 실행됨)
       - name: Notify Discord
         if: always()
         run: |
@@ -366,13 +376,32 @@ jobs:
       - name: Build bootJar
         run: ./gradlew bootJar
 
+      - name: Normalize bootJar to app.jar
+        run: |
+          set -e
+          JAR_PATH="$(ls -1 build/libs/*.jar | grep -v -- '-plain\.jar$' | head -n 1)"
+          if [ -z "$JAR_PATH" ]; then
+            echo "No bootJar found"
+            exit 1
+          fi
+          echo "Selected JAR: $JAR_PATH"
+          cp "$JAR_PATH" build/libs/app.jar
+
+      - name: Decide artifact retention days
+        id: retention
+        run: |
+          if [[ "${{ github.base_ref }}" == "main" ]]; then
+            echo "days=30" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.base_ref }}" == "develop" ]]; then
+            echo "days=14" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload JAR Artifact
         uses: actions/upload-artifact@v4
         with:
           name: springboot-jar
-          path: |
-            build/libs/*.jar
-            !build/libs/*-plain.jar
+          path: build/libs/app.jar
+          retention-days: ${{ steps.retention.outputs.days }}
 
       - name: Notify Discord
         if: always()
@@ -457,11 +486,21 @@ jobs:
         # tar.gz 생성 
         tar -czf dist/fastapi-app.tar.gz -C dist/fastapi_app .
 
-      - name: Upload FastAPI Deploy Artifact (tar.gz)
-        uses: actions/upload-artifact@v4
-        with:
-          name: fastapi-app
-          path: dist/fastapi-app.tar.gz
+    # 6. Retention
+    - name: Decide artifact retention days
+       id: retention
+       run: |
+         if [[ "${{ github.base_ref }}" == "main" ]]; then
+           echo "days=30" >> "$GITHUB_OUTPUT"
+         elif [[ "${{ github.base_ref }}" == "develop" ]]; then
+           echo "days=14" >> "$GITHUB_OUTPUT"
+         fi
+
+    - name: Upload FastAPI Deploy Artifact (tar.gz)
+      uses: actions/upload-artifact@v4
+      with:
+        name: fastapi-app
+        path: dist/fastapi-app.tar.gz
 
     # 7. Discord Webhook으로 CI 결과 알림 전송 (성공/실패 여부 상관없이 항상 실행됨)
     - name: Notify Discord (always)
