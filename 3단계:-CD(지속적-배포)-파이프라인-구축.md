@@ -438,21 +438,6 @@ jobs:
           path: dist
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-
-      # jar 1개를 app.jar로 통일
-      - name: Normalize downloaded JAR to app.jar
-        run: |
-          set -e
-          ls -al dist
-
-          JAR_PATH="$(ls -1 dist/*.jar | head -n 1)"
-          if [ -z "$JAR_PATH" ]; then
-            echo "No JAR found in dist/"
-            exit 1
-          fi
-
-          echo "Selected JAR: $JAR_PATH"
-          cp "$JAR_PATH" dist/app.jar
           
       - name: Upload app.jar to Server (SCP)
         uses: appleboy/scp-action@v0.1.7
