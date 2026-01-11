@@ -21,15 +21,8 @@
 <br><br/>
 
 ### AWS 선택 이유
-- AWS는 클라우드 서비스 중 가장 높은 사용률을 보여주기 때문에 많은 레퍼런스 존재
-    - 문제가 발생했을 때 이에 대한 빠른 대응에 유용
-- AWS는 이미 익숙하게 많이 사용해왔고 러닝커브 적음
-    - MVP 단계에서 빠른 배포라는 목적과 부합하며 추후에 아키텍쳐가 추가되면서 다양한 서비스를 사용하게 될 때 장점
-- AWS는 컴퓨트/네트워크/스토리지/DB/보안/분석/서버리스/컨테이너/IoT 등 서비스 종류와 파생 옵션 많음
-    - 서비스 커버리지, 옵셥의 세분화(깊이), 실제 운영 사례, 서비스 성숙도, 서비스 간 통합 경험(로그, 모니터링)등
 - AWS와 다른 클라우드 서비스의 비슷한 스펙의 인스턴스 예상 비용 비교
-    - AWS가 비용점에서 장점이 있지는 않지만 MVP 기준 비용차이가 현재 예산 내에서 충분히 처리가능함
-    - 위의 장점까지 고려한다면 일정 부분 비용 손해는 감수 가능하다고 판단 
+    - AWS가 다른 서비스 대비 비용면에서 큰 장점이 있지는 않지만, 팀이 AWS에 예산이 존재하며 MVP 기준 비용차이가 크지 않아 현재 예산 내에서 충분히 처리가능함
 
 클라우드 | 스펙이 비슷한 타입 | 시간당 | 2주(336h)
 -- | -- | -- | --
@@ -38,6 +31,20 @@ GCP | e2-standard-2 (2 vCPU, 8GiB) | $0.07/h | $23.52/2w
 Azure | D2ads v5 (2 vCPU, 8GiB) | - | $30.99/2w(1년 플랜 시)
 OCI (Oracle Cloud) | Ampere A1 Flex (2 OCPU + 8GB) | $0.032/h (= 2×$0.01 + 8×$0.0015) | $10.75/2w
 Scaleway | POP2-2C-8G (2 vCPU, 8GB) | €0.0735/h | €24.69/2w
+
+- AWS는 클라우드 서비스 중 가장 높은 사용률을 보여주기 때문에 많은 레퍼런스 존재
+    - 문제가 발생했을 때 이에 대한 빠른 대응에 유용
+    - Synergy Research Group의 분기 리포트(https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-together-hold-63-while-oracle-and-the-neoclouds-inch-higher)
+    - Stack Overflow 설문조사(https://survey.stackoverflow.co/2024/technology)
+    - Stack Overflow 태그 기준 ([https://stackoverflow.com/questions/tagged/amazon-web-services](https://stackoverflow.com/questions/tagged/amazon-web-services))
+       - amazon-web-services: 159,038 questions
+       - google-cloud-platform: 50,395 questions
+- AWS는 이미 익숙하게 많이 사용해왔고 러닝커브 적음
+    - MVP 속도
+       - AWS는 이미 익숙해 러닝커브가 낮고, 초기 구성(계정/IAM/VPC/배포)을 빠르게 잡아 개발–배포 사이클을 단축
+    - 단계 확장성
+       - 이후 캐시·메시징·모니터링·보안·오토스케일링 등 구성 요소가 늘어나도, AWS 관리형 서비스를 동일한 운영 체계(IAM/VPC/모니터링) 안에서 단계적으로 확장할 수 있어 운영 복잡도와 전환 비용이 줄어듬
+
 
 <details>
 <summary>출처</summary>
