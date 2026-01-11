@@ -294,6 +294,7 @@ jobs:
           cp package.json deploy_fe/package.json
 
           tar -czf next-standalone.tar.gz -C deploy_fe .
+
       # 9. Retention
       - name: Decide artifact retention days
         id: retention
@@ -361,7 +362,6 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      # 4. 단위 테스트 실행 (JUnit 기반)
       - name: Run Unit Tests
         run: ./gradlew test
 
@@ -496,13 +496,14 @@ jobs:
            echo "days=14" >> "$GITHUB_OUTPUT"
          fi
 
+    # 7. 빌드 결과 아티팩트 업로드 (tar.gz)
     - name: Upload FastAPI Deploy Artifact (tar.gz)
       uses: actions/upload-artifact@v4
       with:
         name: fastapi-app
         path: dist/fastapi-app.tar.gz
 
-    # 7. Discord Webhook으로 CI 결과 알림 전송 (성공/실패 여부 상관없이 항상 실행됨)
+    # 8. Discord Webhook으로 CI 결과 알림 전송 (성공/실패 여부 상관없이 항상 실행됨)
     - name: Notify Discord (always)
       if: always()
       run: |
