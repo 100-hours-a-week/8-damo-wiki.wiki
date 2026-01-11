@@ -513,6 +513,15 @@ jobs:
              github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\\"}" \\
              ${{ secrets.DISCORD_WEBHOOK_URL }}
 ```
+### 포맷 검증이 선택인 이유
+
+- 현재 프론트 개발 인원이 1명 뿐이라 포맷 충돌 비용이 상대적으로 낮아 초기에는 formatter를 필수가 아닌 선택으로 확정
+- 이후 개발 인원이 많아지면 필수로 전환
+
+### 이후 계획
+
+- 이후 멀티 레포 사용으로 인한 파이프라인이 많아지고, EKS 배포까지 들어오면 **환경별 권한 분리와 공통 로직 표준화**가 중요해져서 Jenkins 사용 검토
+
 ## CI 캐시 전략
 ### FE
 ### npm 캐시 기반 의존성 설치 최적화
