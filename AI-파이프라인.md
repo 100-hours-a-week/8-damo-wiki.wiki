@@ -118,7 +118,7 @@ graph TB
         Explain3 --> Final
         ExplainN --> Final
         
-        Final --> Result[Top-10 추천<br/>각각의 이유<br/>장점, 고려사항<br/>실용 팁]
+        Final --> Result[Top-N 추천<br/>각각의 이유<br/>장점, 고려사항<br/>실용 팁]
     end
     
     style User fill:#e1f5ff
