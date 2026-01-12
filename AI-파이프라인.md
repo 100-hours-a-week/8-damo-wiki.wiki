@@ -83,7 +83,7 @@ graph TB
     
     subgraph Analysis[분석 결과]
         DB1 --> R1[50개 후보]
-        DB2 --> R2[35개 적합<br/>채식 가능]
+        DB2 --> R2[35개 적합]
         DB3 --> R3[25개 예산 내]
         API1 --> R4[20개 접근 가능]
     end
