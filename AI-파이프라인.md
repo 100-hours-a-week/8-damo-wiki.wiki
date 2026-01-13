@@ -59,6 +59,35 @@ flowchart TD
     Success --> End([END])
     Error1 --> End
     Error2 --> End
-    
    
+```
+
+# 개인 특성 텍스트 분석 파이프라인
+```mermaid
+flowchart TD
+    Start([START])
+    Input[API 입력 데이터<br/>- user_data<br/>- 리뷰 기록]
+    
+    Start --> Input
+    
+    Input --> Preprocess[전처리<br/>- 텍스트 정제<br/>- 이모지/특수문자 처리<br/>]
+    
+    Preprocess --> Extract[키워드 추출<br/>- LLM 기반 핵심 키워드 추출<br/>- 음식명, 재료, 분위기 등 식별]
+    
+    Extract --> Categorize[카테고리 분류<br/>- 키워드 → 카테고리 매핑<br/>음식/주류/분위기/상황/제약사항]
+    
+    Categorize --> Sentiment[감성 분석<br/>- 키워드별 긍정/부정/중립<br/>- 선호도 강도 측정]
+    
+    Sentiment --> Structure[구조화<br/>- JSON 포맷 변환<br/>- DB 스키마 맞춤<br/>- 메타데이터 추가]
+    
+    Structure --> Validate[검증<br/>- 필수 필드 확인<br/>- 데이터 품질 체크<br/>- 이상치 탐지]
+    
+    Validate --> IsValid{검증 통과?}
+    
+    IsValid -->|No| Refine[재처리<br/>보완 분석]
+    Refine --> Structure
+    
+    IsValid -->|Yes| Save[Step 9: 저장<br/>- MongoDB 저장<br/>- 사용자 프로필 업데이트<br/>- 분석 결과 캐싱]
+    
+    Save --> End([END<br/>분석 완료])
 ```
