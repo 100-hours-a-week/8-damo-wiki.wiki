@@ -37,6 +37,7 @@
 - [[AI] 서비스 아키텍처 모듈화](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-%EC%84%9C%EB%B9%84%EC%8A%A4-%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98-%EB%AA%A8%EB%93%88%ED%99%94)
 - [[AI] 멀티 스탭 AI 파이프라인](AI-파이프라인)
 - [[AI] 데이터 컨텍스트 보강 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%B3%B4%EA%B0%95-%EC%84%A4%EA%B3%84)
+- [[AI] 도구 통합 및 외부 API 사용 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-%EB%8F%84%EA%B5%AC-%ED%86%B5%ED%95%A9-%EB%B0%8F-%EC%99%B8%EB%B6%80-API-%ED%99%9C%EC%9A%A9-%EC%84%A4%EA%B3%84)
 
 ## 클라우드 CL
 - [[CL] Big Bang 방식 수작업 배포 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/1%EB%8B%A8%EA%B3%84:-Big-Bang-%EB%B0%A9%EC%8B%9D-%EC%88%98%EC%9E%91%EC%97%85-%EB%B0%B0%ED%8F%AC-%EC%84%A4%EA%B3%84)
