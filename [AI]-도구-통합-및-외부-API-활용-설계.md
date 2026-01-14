@@ -12,11 +12,11 @@
 
 ## 1. 외부 도구 설명
 
-| 도구 | 사용 방식 | 호출 주소(예시) | 설명 | 인증 필요 여부 | 응답 형식 | 사용 확정 여부 |
-|------|-----------|-----------|------|----------------|------------|------------|
-| Kakao Map API | HTTP REST API | https://dapi.kakao.com/v2/local/search/address.${FORMAT} | 주소 좌표 호출 | 필요 | JSON | 사용 확정 |
-| Clova OCR API | HTTP REST API | {GATEWAY}/v1/{DomainId}/{InvokeKey}/document/receipt | 영수증 OCR 처리시 사용 | 필요 | JSON | 검토 필요 |
-| Google Vision API | HTTP REST API(라이브러리 지원) | - | 영수증 OCR 처리시 사용 | 필요 | JSON | 검토 필요 |
+| 도구 | 사용 방식 | 설명 | 인증 필요 여부 | 응답 형식 | 사용 확정 여부 |
+|------|-----------|------|----------------|------------|------------|
+| Kakao Map API | HTTP REST API | 주소 좌표 호출 | 필요 | JSON | 사용 확정 |
+| Clova OCR API | HTTP REST API | 영수증 OCR 처리시 사용 | 필요 | JSON | 검토 필요 |
+| Google Vision API | HTTP REST API(라이브러리 지원) | 영수증 OCR 처리시 사용 | 필요 | JSON | 검토 필요 |
 ---
 
 ## 2. 도구 사용 시점
