@@ -73,8 +73,8 @@
     <div markdown="1">
     - docker: 155,476개
     - podman: 902개
-    <img width="1862" height="1474" alt="image" src="https://github.com/user-attachments/assets/c50b6b0b-6334-4960-9445-ec6286801459" />
-    <img width="1900" height="1484" alt="image" src="https://github.com/user-attachments/assets/7e8b612f-80c8-4eab-9708-e91a52503c91" />
+    <img width="1020" height="874" alt="image" src="https://github.com/user-attachments/assets/c50b6b0b-6334-4960-9445-ec6286801459" />
+    <img width="1020" height="874" alt="image" src="https://github.com/user-attachments/assets/7e8b612f-80c8-4eab-9708-e91a52503c91" />
     </div>
     </details>
 
