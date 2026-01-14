@@ -26,6 +26,7 @@ graph LR
 class FoodModel(BaseModel):
     food_name: str
     food_ingredients: List[str]
+    food_allergies: List[str]
 
 # 순수 재료만
 gamjatang = FoodModel(
@@ -51,27 +52,57 @@ gamjatang = FoodModel(
         "미림",
         "고추장",
         "된장"
-    ]
+    ],
+  food_allergies: ["돼지고기", "아황산류"]
 )
 ```
 ---
 
 ## 2. 보강 설계 전략
 
-### RAG(Retrieval-Augmented Generation)<br>
-사용자의 입력 알레르기 값(예시: "돼지고기")을 전체 메뉴 DB의 식재료(food_ingredients)에서 검색<br>
--> Rule-Based로 갈수 없는 이유는 같은 돼지고기이지만 서로 다르게 표현되어 있는 방식이 존재함. 위의 내용에서는 <u>"돼지고기"가 아닌 "돼지등뼈"</u>로 되어있음.<br>
+### - 알레르기 타입
+대표적인 알레르기 타입 22종은 다음과 같이 내부 서비스에서 Enum으로 관리하게 됩니다. (Spring, FastAPI 공통)
+```python
+SHRIMP("새우"),
+OYSTER("굴"),
+CRAB("게"),
+MUSSEL("홍합"),
+SQUID("오징어"),
+ABALONE("전복"),
+MACKEREL("고등어"),
+SHELLFISH("조개류"),
+BUCKWHEAT("메밀"),
+WHEAT("밀"),
+SOYBEAN("대두"),
+WALNUT("호두"),
+PEANUT("땅콩"),
+PINE_NUT("잣"),
+EGG("알류(가금류)"),
+MILK("우유"),
+BEEF("쇠고기"),
+PORK("돼지고기"),
+CHICKEN("닭고기"),
+PEACH("복숭아"),
+TOMATO("토마토"),
+SULFITES("아황산류"),
+```
+프론트엔드에서 사용자는 22종에 대해 선택할 수 있게 되며, 값 자체가 변형되어 입력될 여지는 없습니다.
+
+### - RAG(Retrieval-Augmented Generation)<br>
+사용자의 입력 알레르기 값(예시: "돼지고기")을 전체 메뉴 DB의 식재료(food_ingredients)에서 검색합니다.<br>
+-> Rule-Based로 갈수 없는 이유는 돼지고기 알러지가 있다고 할 때, 레시피에는 서로 다르게 표현되어 있는 방식이 존재할수도 있기 때문입니다.<br>
+-> 위의 예시 코드에서는 <u>"돼지고기"가 아닌 "돼지등뼈"</u>로 되어있음.<br>
 
 ```mermaid
 graph LR
   A["사용자 알러지 입력"] --> B["DB 키워드 검색<br>(유사 단어 검색)"] --> C["식당 메뉴 데이터 수집"]
 ```
-- B의 경우 단어간의 벡터 공간을 계산하는 방법보다 LLM자체의 디코딩 과정에서의 추론 기능을 이용하여 문맥적 관계성을 파악하도록 프롬프트를 설계할 예정<br>
+- B["DB 키워드 검색"]의 경우 단어간의 벡터 공간을 계산하는 방법보다 LLM자체의 디코딩 과정에서의 추론 기능을 이용하여 문맥적 관계성을 파악하도록 프롬프트를 설계할 예정<br>
 - 알레르기는 <u>"무조건 회피해야하는 영역"</u>의 성질을 가지고 있으므로, SLM의 파인튜닝보다는 LLM(API 호출)와 RAG 기법을 통해 정확도를 높이는 것을 목표로 함<br> 
 
-### KAG(Knowledge-Augmented Generation)<br>
+### - KAG(Knowledge-Augmented Generation)<br>
 지식 기반 생성 방식은 단순 문서 검색이나 임베딩 유사도가 아닌 계층적 유사도를 판단할 수 있는 기술입니다.<br>
--> 알레르기 검색시 22개의 대표 알레르기에 대해 다음과 같은 계층을 설계하고, 이를 LLM이 검색시 활용한다면 더 정밀한 알레르기 제외 방식을 적용할 수 있으리라 기대합니다.<br>
+-> 22개의 대표 알레르기를 기반으로 다음과 같이 계층을 설계하고, 이를 LLM이 검색시 활용한다면 더 정밀한 알레르기 제외 방식을 적용할 수 있으리라 기대합니다.<br>
 ```json
 {
   "food_graph": [
@@ -142,5 +173,9 @@ graph LR
 ---
 
 ## 5. 서비스 적용 방식
-
-TBA
+- 실시간으로 알러지를 검사하는 것이 아닌 메뉴 DB를 구축할 때, 그 안에 알러지 타입을 적용하는 것으로 서비스 운영시 속도를 확보합니다.
+- KAG를 활용할 경우 LLM으로 파생되는 음식들을 넣은 뒤, 각 식재료 별 대표 알레르기 타입을 검출합니다.
+- v1에서는 단순 검색을 지표를 기준으로 적합한 방식을 찾아내는데 집중하는 한편, v2 이후로는 알레르기의 중요도를 판단하도록 스크립트 수정을 계획하고 있습니다.<br><br>
+예시) <br>
+v1 : "돼지고기", "아황산류"<br>
+v2 : {"allergy_type": "돼지고기", "caution_metric": "상", "ratio": 0.9}, {"allergy_type": "아황산류", "caution_metric": "하", "ratio": 0.1}<br>
