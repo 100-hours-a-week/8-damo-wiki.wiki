@@ -621,7 +621,7 @@ services:
     image: chromadb/chroma
     container_name: chroma-db
     ports:
-      - "8001:8000"  # 호스트에서 직접 접근 필요 없으면 제거 가능
+      - "8001:8000"  
     volumes:
       - chroma_data:/chroma/.chromadb
     restart: always
