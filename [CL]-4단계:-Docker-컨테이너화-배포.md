@@ -71,7 +71,7 @@
   - <details>
     <summary>Stack Overflow 태그 검색 결과</summary>
     <div markdown="1">
-    - docker: 155,476개
+    - docker: 155,476개<br>
     - podman: 902개
     <img width="1020" height="674" alt="image" src="https://github.com/user-attachments/assets/c50b6b0b-6334-4960-9445-ec6286801459" />
     <img width="1020" height="674" alt="image" src="https://github.com/user-attachments/assets/7e8b612f-80c8-4eab-9708-e91a52503c91" />
