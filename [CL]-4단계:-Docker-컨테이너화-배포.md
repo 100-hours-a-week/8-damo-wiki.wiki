@@ -363,7 +363,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 ---
 
 # 5. 아키텍처
-<img width="650" height="738" alt="image" src="https://github.com/user-attachments/assets/7c544947-ef44-442d-b130-d0f0be9f367a" />
+<img width="850" height="738" alt="image" src="https://github.com/user-attachments/assets/7c544947-ef44-442d-b130-d0f0be9f367a" />
 
 - 참고 링크
   [[CL] 아키텍쳐 설계 및 기술 사용 이유](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BCL%5D-%EC%95%84%ED%82%A4%ED%85%8D%EC%B3%90-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B8%B0%EC%88%A0-%EC%82%AC%EC%9A%A9-%EC%9D%B4%EC%9C%A0)
