@@ -1,1 +1,699 @@
-.
+# 1. 도입 배경 및 목적
+
+## 1.1 기존 배포 방식의 구조
+
+1. 수동으로 인스턴스 환경을 구축  
+2. 소스 코드를 GitHub에 PR 및 Merge  
+3. GitHub Actions를 사용한 CI/CD를 통해 실행 파일을 artifact에 저장  
+4. 해당 파일을 서버에 전송하고 배포 스크립트를 실행  
+5. 서비스를 시작  
+
+---
+
+## 1.2 기존 배포 방식의 문제점
+
+- 수동 설치로 인한 버전 차이
+  - 인스턴스마다 JDK, Python, Node 등 실행 환경을 수동 설치 필요
+  - 직접 서버에 설치하므로 실수나 오타로 인해 버전 차이가 발생하고 로컬과 서버 간 불일치 가능성 존재
+- 배포 속도 느림
+  - MVP 이후 기능 추가로 빈번한 배포가 발생하는데 수동 배포로 인해 속도가 느림
+- 확장 시 운영 부담 증가
+  - 인스턴스 여러 대로 운영 시 각 서버에 파일 배포와 스크립트 실행이 복잡해짐
+
+---
+
+## 1.3 컨테이너화 결정 이유
+
+- **동일한 실행 환경으로 버전 차이 제거**
+  - JDK, Node, Python 등 런타임과 라이브러리를 이미지에 고정해 **로컬, CI, 서버가 동일한 환경**에서 실행
+  - 서버에 수동 설치가 사라져 **실수나 오타로 발생하는 버전 불일치** 차단
+- **배포 단순화 및 속도 개선**
+  - 배포 단위를 수동 설치에서 이미지 배포로 변경
+  - 배포 절차가 일정해져 빈번한 배포에서 **반복 작업과 소요 시간** 감소
+- **확장 시 운영 부담 감소**
+  - 인스턴스가 늘어나도 동일 이미지를 어디서든 실행할 수 있어 **서버별 설정, 배포 편차**가 줄어듦
+  - 여러 서버/환경에서 배포 방식이 동일해져 **배포 자동화와 확장** 쉬움
+
+---
+
+## 1.4 컨테이너 관리 도구
+
+| 항목 | **Docker** | **Podman** |
+| --- | --- | --- |
+| **정의** | 컨테이너화 표준 도구 | 데몬 없는 보안 중심 엔진 |
+| 컨테이너 실행 | 중앙 데몬 `dockerd` | 데몬 없음, 개별 프로세스 |
+| **보안성** | 중간: 기본은 Root 권한이나 Rootless 가능 | **상: Rootless 기본, 설계부터 격리 강화** |
+| **사용 용이성** | **최상: 압도적인 가이드와 자료** | 상: Docker 명령어와 비슷 |
+| **이미지 호환성** | Docker 표준 | Docker 표준과 호환 |
+| **오케스트레이션** | Swarm, Kubernetes(K8s) | Kubernetes YAML 직접 실행 가능 |
+| **성능/확장성** | 안정적이지만 데몬 부하 존재 | 데몬 통신 없어 초기 기동 빠름 |
+| **장점** | 거대한 생태계, Compose의 강력함 | 보안 우수, K8s 매니페스트 호환 |
+| **단점** | 단일 실패 지점, 기업은 유료 구독 필요 | docker compose와 옵션/권한/빌드 구현 등 차이 존재 |
+
+---
+
+## 1.5 도커 선택 이유 및 영향
+
+- **레퍼런스 풍부**
+  - FE/BE/AI 각각 멀티 레포에서 이미지 빌드·푸시가 반복되어 CI 파이프라인을 빠르게 표준화하는 것이 중요
+  - Docker는 문서/레퍼런스/트러블 슈팅 사례가 타 도구 대비 압도적으로 많음
+  - 레포별로 각각 만들지 않고 공통 패턴으로 빠르게 정착해 초기 배포 체계를 단기간에 안정화 가능
+  - <details>
+    <summary>Stack Overflow 태그 검색 결과</summary>
+    <div markdown="1">
+    - docker: 155,476개
+    - podman: 902개
+    <img width="1862" height="1474" alt="image" src="https://github.com/user-attachments/assets/c50b6b0b-6334-4960-9445-ec6286801459" />
+    <img width="1900" height="1484" alt="image" src="https://github.com/user-attachments/assets/7e8b612f-80c8-4eab-9708-e91a52503c91" />
+    </div>
+    </details>
+
+- **팀 내에서 익숙함**
+  - 팀원들 모두가 이미 Docker 기반 개발/테스트/배포 경험 보유
+  - 온보딩이 쉬워 레포가 여러 개여도 동일 규칙으로 맞추기 편함
+  - 운영 중 장애 대응 시에도 공유 및 리뷰가 빠름
+
+---
+
+# 2. 인스턴스 결정
+
+# 2.1 목표 트래픽
+
+## 2.1.1 빅뱅 배포 단계에서 예측 트래픽
+
+- 초기 사용자: 150명
+- MAU: 100~130명
+- DAU: 25~60명
+- 피크 동접: 50~60명
+- 피크 RPS: 5~8 RPS
+
+---
+
+## 2.1.2 확장 단계에서 예측 트래픽
+
+1. 유입 사용자 예측
+   - 초기 사용자 (KTB 내): 150명
+   - 지인 확산: 300명  
+     - 인당 3~5명의 팀원 초대
+   - 커뮤니티 공유: 500명  
+     - SNS 공유 1~2회로 도달 가능한 규모
+   - 판교 소재 10개 내외 회사 인원 유입: 700명  
+     - 소규모(10~20명) ~ 중규모(50~100명)
+
+   → 총 1,650명
+
+2. 가입 전환율
+   - 가입 전환율: 90%
+   - 가입자 목표: 1,650 × 0.9 ≈ 1,500명
+   - 가입자 → MAU 전환: **70%** → MAU **1,050**
+   - MAU → DAU: **35%** → DAU **368**
+   - 피크 시간대 동시 접속 비율(스파이크): **80%** → 동접 **약 300명**
+
+---
+
+## 2.1.3 테스트 조건
+
+- 최대 동시 사용자(VUs): **300명**
+- 테스트 시간: 총 60초 (30초 부하 + 20초 ramp up + 10초 ramp down)
+
+---
+
+## FE
+
+**테스트 결과**  
+**인스턴스: t4g.small 적용**
+
+| VU | RPS (http_reqs/s) | 실패율 http_req_failed | error_rate | avg | p90 | p95 | max | Threshold(p95<3s) | Threshold(fail<1%) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 492.75 | 0.00% | 0.00% | 64.75ms | 98.51ms | 114.58ms | 361.91ms | Pass | Pass |
+| 100 | 842.00 | 0.00% | 0.00% | 77.97ms | 114.88ms | 131.11ms | 280.19ms | Pass | Pass |
+| 150 | 979.11 | 0.00% | 0.00% | 103.75ms | 152.78ms | 176.39ms | 1.16s | Pass | Pass |
+| 200 | 927.27 | 0.00% | 0.00% | 150.17ms | 267.78ms | 331.82ms | 1.67s | Pass | Pass |
+| 250 | 1236.76 | 0.00% | 0.00% | 140.49ms | 217.82ms | 247.83ms | 2.33s | Pass | Pass |
+| 300 | 1274.32 | 0.00% | 0.00% | 165.35ms | 252.70ms | 277.64ms | 2.39s | Pass | Pass |
+
+→ t4g.small 기반 FE 운영 가능으로 판단
+
+---
+
+## BE
+
+**테스트 결과 1**  
+**BE: t4g.medium + DB: t4g.small**
+
+| VU | RPS (http_reqs/s) | 실패율 http_req_failed | error_rate | avg | p90 | p95 | max | Threshold(p95<3s) | Threshold(fail<1%) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 98.27 | 0.32% | 0.32% | 0.31s | 1.68s | 1.83s | 3.41s | Pass | Pass |
+| 100 | 103.40 | 0.13% | 0.13% | 0.69s | 4.06s | 4.29s | 8.37s | Fail | Pass |
+| 150 | 103.26 | 0.22% | 0.22% | 1.10s | 6.52s | 6.72s | 13.3s | Fail | Pass |
+| 200 | 104.64 | 0.14% | 0.14% | 1.45s | 8.69s | 8.97s | 25.72s | Fail | Pass |
+| 250 | 99.83 | 0.78% | 0.78% | 1.86s | 4.73s | 14.34s | 30.49s | Fail | Pass |
+| 300 | 103.76 | 1.04% | 1.04% | 2.09s | 2.79s | 14.00s | 31.24s | Fail | Fail |
+
+**에러 원인:** DB에서 타임아웃 발생  
+<img width="2620" height="970" alt="image" src="https://github.com/user-attachments/assets/46e4722d-641f-4d40-a25c-4039236a14dd" />
+
+---
+
+**테스트 결과 2**  
+**BE: t4g.medium + DB: t4g.medium**
+
+| VU | RPS (http_reqs/s) | 실패율 http_req_failed | error_rate | avg | p90 | p95 | max | Threshold(p95<3s) | Threshold(fail<1%) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 | 81.49 | 0.00% | 0.00% | 0.390s | 2.00s | 2.24s | 4.47s | O | O |
+| 100 | 94.32 | 0.00% | 0.00% | 0.772s | 4.23s | 4.55s | 12.42s | X | O |
+| 150 | 96.09 | 0.00% | 0.00% | 1.18s | 7.09s | 7.27s | 20.64s | X | O |
+| 200 | 94.20 | 0.00% | 0.00% | 1.63s | 9.44s | 9.66s | 18.97s | X | O |
+| 250 | 94.06 | 0.52% | 0.52% | 1.96s | 8.50s | 10.71s | 30.51s | X | O |
+| 300 | 99.30 | 0.61% | 0.61% | 2.20s | 5.10s | 11.08s | 31.15s | X | O |
+
+---
+
+## 2.1.4 결론
+
+- **실패율 < 1%: DB는 t4g.medium로 채택**
+  - DB가 t4g.small인 환경에서 VU=300 구간 실패율 1.04%로 기준 초과 발생
+  - t4g.medium 환경에서는 VU=300 구간 실패율 0.61%로 기준 만족 유지
+  - **부하가 높은 구간에서 안정성을 위해** t4g.medium 인스턴스로 결정
+- **p95 < 3s: 발생한 병목이 DB 단독 요인이라고 설명하기 어려움**
+  - 두 환경 모두 VU=50 구간에서만 p95 기준 충족
+  - VU=100부터 p95 기준 미충족 지속
+  - **응답 지연 병목이 DB 단독 요인으로 설명되기 어려운 상황**이라는 판단
+- **RPS 지표 해석 기준: 처리량 단독 최적화 지양**
+  - 지연 증가 시 서버/DB 내부 대기 발생 가능
+  - k6는 응답이 느려지면 요청을 덜 보내는 구조라 RPS 수치가 처리 능력만 반영하지 않을 수 있음
+  - **p95 악화 및 실패율 증가 동반 여부를 우선 평가하는 기준** 적용
+- **최종 결정: 안정성 우선 기준에 따라 DB를 t4g.medium로 운영**
+
+---
+
+# 2.2 인스턴스 타입 선택 이유
+
+**선택: t계열(burstable)**
+
+Damo 서비스는 회식 장소 추천 AI 서비스로 특정 시점(늦은 오전/늦은 오후)에 트래픽이 몰릴 확률이 높음.  
+t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한 경우:
+
+- 평소 CPU 사용률이 낮음
+- 피크가 짧게 오고 다시 내려감
+- 피크 동안 크레딧(버스트)으로 버틸 수 있음
+
+---
+
+## t3 vs t4g
+
+| 특징 | **T3 (Intel)** | **T4g (Graviton2)** |
+| --- | --- | --- |
+| 프로세서 | Intel x86 기반 | AWS Graviton2 (Arm 기반) |
+| 성능 | 표준 | T3 대비 약 40% 향상 |
+| 비용 | 표준 | T3 대비 약 20% 저렴 |
+| 주요 장점 | 광범위한 호환성 | 높은 성능 대비 낮은 비용 |
+| 단점 | 상대적으로 높은 비용 | Arm 아키텍처 지원 확인 필요 |
+
+→ t4g가 t3보다 성능 및 비용 효율성에서 우수하여 **t4g로 선택**
+
+---
+
+## 2.3 데이터 저장 방식
+
+| 서비스 | 데이터 저장 방식(권장, 단일 EC2 기준) |
+| --- | --- |
+| MySQL | **EBS 볼륨을 EC2에 연결 후 `/data`로 마운트** → 컨테이너는 `/data/mysql:/var/lib/mysql`로 연결해 **인스턴스 교체/재시작에도 데이터 유지** |
+| Redis | 캐시 용도이기 때문에 데이터 손실 허용 가능. 복구가 필요하면 **EBS에 `/data` 마운트** → `/data/redis:/data`로 연결하고 **AOF(`appendonly yes`, `appendfsync everysec`) 영속성 사용** |
+| Next.js, Spring Boot, WebSocket | **Stateless**로 운영(컨테이너 내부에 영속 저장 없음). 로그/업로드가 필요하면 별도 스토리지로 분리하여 배포 및 재시작 영향 최소 |
+| 식당 이미지, 업로드 파일(정적 리소스) | **S3에 저장** → DB(MySQL)에는 **S3 객체 URL만 저장** |
+| Docker 이미지 | **ECR에 저장**(이미지 레지스트리) → 배포 시 EC2가 ECR에서 pull 하여 실행 |
+
+---
+
+# 3. 컨테이너 관리 전략
+
+## 3.1 이미지 레지스트리
+
+- Amazon ECR(Elastic Container Registry) 사용
+- 모든 컨테이너 이미지는 ECR에 저장 및 버전 관리됨
+- CI/CD 파이프라인(GitHub Actions 등)에서 이미지 빌드 후 ECR로 push
+- ECR Push → CodeDeploy → EC2 Pull & Deploy 구조
+
+---
+
+## 레지스트리 서비스 비교
+
+| 관점(운영 포인트) | **ECR (선택)** | GHCR | Docker Hub |
+| --- | --- | --- | --- |
+| 권한 및 인증 | IAM Role로 pull 권한 부여 → 서버 늘어도 secret 관리 최소화 | GitHub 토큰/패키지 권한 중심 → 서버 쪽 토큰/자격증명 관리 필요 | 계정/토큰 기반 → 서버 수 늘수록 credential 관리 부담 |
+| 네트워크, 보안 | VPC Endpoint로 인터넷 없이 pull 가능 → 보안/비용 설계에 유리 | 보통 인터넷 경유 pull | 보통 인터넷 경유 pull |
+| 배포 확장성 | 인스턴스 늘어도 Role+태그 기반 운영 가능 | 인스턴스 증가 시 토큰 배포/로테이션 작업 증가 가능 | 동일하게 credential 운영 작업 증가 |
+| 현 아키텍처와 결합 | EC2/ECS/CodeDeploy/CloudWatch 등 AWS 내 결합 유리 | GitHub 중심 운영에 유리 | 범용이지만 AWS 네이티브 결합 약함 |
+| 운영 리스크(정책 변화 대응) | AWS 계정 단위로 정책 통제 쉬움 | GitHub 정책/권한 체계 영향 | 외부 서비스 정책(요금/제한) 영향 가능 |
+| 정리 | AWS 안에서 권한/네트워크/운영 단순화 | GitHub 생태계 안에서 편함 | 범용적이며 간편(소규모/개발용 무난) |
+
+---
+
+## 3.2 태깅 정책
+
+- 개발/배포환경: 커밋 기반 태그 (`branch-shortCommitHash`)
+- 스크립트: `latest` 태그
+
+### 3.2.1 태깅 형식
+
+- main: `main-[version]-[짧은 커밋 해시]`  
+  - 예: `main-1.0.1-23b2l1a`
+- dev: `dev-[브랜치명]-[짧은 커밋 해시]`  
+  - 예: `dev-feat-23b2l1a`
+
+### 3.2.2 사용 이유 및 장점
+
+1. **버전 추적성 확보**
+   - 어떤 커밋 기준으로 이미지가 빌드되었는지 명확
+   - 문제 발생 시 커밋 해시 기준으로 해당 이미지로 롤백 가능
+2. **CI/CD 파이프라인과 연계 용이**
+   - GitHub Actions에서 커밋 해시 기반 자동 태그 생성 가능
+   - 배포마다 고유 태그 부여 → 동시 배포 충돌 방지 및 이전 이미지 보존에 유리
+3. **브랜치별 관리 가능**
+   - 접두어로 운영/테스트 환경 구분 가능
+   - 태그 기반 룰(예: 운영은 `main-*`만 허용 등) 설정 가능
+
+### 3.2.3 Latest Tag
+
+- 항상 최신 빌드본을 가리키는 태그
+- 모든 인스턴스 및 deploy script는 `latest` 태그만 pull하도록 설정
+- 스크립트 수정 없이 배포 명령어 단순화/통일
+
+---
+
+## 3.3 개발 환경과 운영 환경의 컨테이너 활용 차이
+
+| 항목 | 개발 환경(Dev) | 운영 환경(Prod) |
+| --- | --- | --- |
+| 인프라 구성 | 단일 EC2 인스턴스에서 각 서비스 독립 실행 | Auto Scaling Group(ASG) 기반 멀티 인스턴스 구성 |
+| 배포 구조 | Blue-Green 없이 직접 덮어쓰기 방식 배포 | Blue-Green 배포 전략 적용 (ALB + 2개 TG) |
+| 컨테이너 실행 방식 | GitHub Actions → ECR → CodeDeploy 자동 배포 | GitHub Actions → ECR → CodeDeploy 자동 배포 |
+| 네트워크 구성 | ALB가 모든 트래픽을 받아 FE/BE로 분산 | ALB가 모든 트래픽을 받아 FE/BE로 분산 |
+| 리버스 프록시 | ALB가 Next.js 컨테이너 앞에서 포워딩 | ALB가 Next.js 컨테이너 앞에서 포워딩 |
+| 데이터베이스 | EC2 내부에서 MySQL/Redis 컨테이너 실행 (Private subnet) | EC2 내부에서 MySQL/Redis 컨테이너 실행 (Private subnet) 또는 관리형 서비스 |
+| 헬스체크 | ALB Health Check 연동 | ALB Health Check 연동 |
+| 인증/보안 구성 | 개발 편의 우선(제한 완화) | SG/ALB 보안 정책으로 IP 및 포트 제한 강화 |
+
+> 운영 환경은 가용성/확장성/장애 대응을 고려해 Blue-Green 및 ASG(미정) 등을 갖추고,  
+> 개발 환경은 빠른 테스트와 단순 구성을 우선시하여 최소 구성으로 유지한다.
+
+---
+
+# 4. 배포 절차 변화
+
+## 4.1 배포 방식 비교
+
+| 항목 | 기존 방식(소스 배포) | Docker 기반 배포 |
+| --- | --- | --- |
+| 배포 속도 | 약 4~6분 (서버에서 빌드 포함) | 2~3분 (이미지 실행만) |
+| 환경 일관성 | 낮음 | 매우 높음 |
+| 확장성 | 낮음 | 높음 (이미지 복제) |
+| 버전 관리 | Git commit 기반 | 이미지 태그 기반 |
+| 실패 복구(롤백) | 재배포 필요 | 이미지 교체로 즉시 복구 |
+| 운영 복잡도 | 운영 개입 필요 | 자동화 가능 |
+
+---
+
+## 4.2 배포 절차 비교
+
+### Before) 기존 배포 절차 (CI/CD)
+
+1. 각 서비스 별 초기 세팅
+2. GitHub Actions 빌드, 빌드 산출물 전송 (SCP)
+3. GitHub Actions → SSH 접속
+4. `deploy.sh` 실행 (PM2)
+5. 헬스체크 자동화
+6. Discord 자동 알림(성공/실패)
+7. 롤백 시 수동으로 서버에 저장된 이전 산출물 기반 재실행
+
+### After) Docker 기반 배포 절차 (블루/그린)
+
+1. GitHub Actions → Docker Image Build
+2. ECR Push
+3. CodeDeploy + ASG 템플릿(미정)
+4. Green 인스턴스 재배포
+5. 헬스체크 자동화
+6. ALB 트래픽 전환 Blue → Green
+7. Discord 자동 알림(성공/실패)
+8. 롤백 시 이전 Target Group으로 라우팅 스위치
+
+---
+
+## 4.3 블루/그린 배포 이유
+
+- 배포 안정성 확보에 유리
+  - 트래픽을 통째로 스위치하므로 장애 발생 시 즉시 복구 가능
+  - 초·중기 서비스에서 치명적인 요소는 배포로 인한 서비스 불가/장애
+- 구현 대비 효과가 큼
+  - ALB Target Group 스위치/라우팅 규칙 변경으로 빠르게 롤백 가능
+- 롤링 배포 대비
+  - 구/신버전이 동시에 운영돼 추천 품질이 섞이고 원인 추적이 어려울 수 있음
+  - 장애 시 즉시 스위치백이 가능한 블루/그린 대비 롤백이 재배포에 가까워 초기 운영 안정성 측면에서 불리
+- 카나리 배포 대비
+  - 향후 AI 추천 품질을 A/B 테스트처럼 검증하기에 적합
+  - 다만 Docker 기반 배포(Ver2) 단계에서는 지표/유의미성/트래픽 분배/관측 체계가 아직 고정되기 어려움
+  - 따라서 **현재는 전환/롤백이 단순한 블루/그린을 먼저 적용**, 이후 필요 시 카나리로 확장
+
+---
+
+# 5. 아키텍처
+<img width="1470" height="1308" alt="image" src="https://github.com/user-attachments/assets/7c544947-ef44-442d-b130-d0f0be9f367a" />
+
+- 참고 링크
+  [[CL] 아키텍쳐 설계 및 기술 사용 이유](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BCL%5D-%EC%95%84%ED%82%A4%ED%85%8D%EC%B3%90-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B8%B0%EC%88%A0-%EC%82%AC%EC%9A%A9-%EC%9D%B4%EC%9C%A0)
+
+---
+
+# 6. CI/CD 다이어그램
+<img width="1682" height="826" alt="image" src="https://github.com/user-attachments/assets/b2511c77-cd10-42ce-90a4-70b9dfe2fbc3" />
+
+1. 개발자가 GitHub에 PR 생성 및 merge
+2. GitHub Actions(CI/CD) 워크플로우 트리거
+3. GitHub Actions에서 deploy artifacts 준비
+   - `appspec.yml` + deploy scripts 포함한 **deploy zip** 생성
+   - 애플리케이션 **Docker 이미지 build**
+4. GitHub Actions에서 업로드
+   - deploy zip을 **S3에 업로드**
+   - Docker 이미지를 **ECR에 push**
+   - CodeDeploy Deployment 생성
+5. CodeDeploy가 Deployment Group의 EC2 대상으로 배포 시작
+6. 각 EC2의 CodeDeploy Agent가 배포를 받아 처리
+   - S3에서 deploy zip 다운로드
+   - `appspec.yml` lifecycle 순서대로 스크립트 실행
+7. deploy scripts
+   - ECR에서 새 이미지 pull
+   - 기존 컨테이너 stop/remove
+   - 새 컨테이너 run
+
+---
+
+# 7. Docker 기술 요소 요약
+
+| 구성 요소 | 베이스 이미지 | 컨테이너 수 | 주요 포트 | 역할 |
+| --- | --- | --- | --- | --- |
+| Next.js | `node:24-alpine` | EC2 당 1개 | 3000 | 클라이언트 UI 및 SSR |
+| Spring Boot | `eclipse-temurin:21-jdk`, `eclipse-temurin:21-jre-alpine` | EC2 당 1개 | 8080 | API 서버 |
+| FastAPI | `python:3.10-slim` | EC2 당 1개 | 8000 | AI API 서버 + 추론 모델 |
+| MySQL | `mysql:8.4` | EC2 당 1개 | 3306 | 서비스 데이터 저장 |
+| Redis | `redis:7.2-alpine` | EC2 당 1개 | 6379 | 캐시 및 Pub/Sub |
+
+---
+
+## 7.1 Base 이미지 선택 이유
+
+### FE: `node:24-alpine`
+
+- ARM 지원: O
+- 사이즈: 57.33 MB
+- 선택 이유:
+  - FE는 배포 빈도 높고 이미지 pull/push가 잦아서 경량 베이스로 전송/부팅 속도 이득
+  - `node:24`는 현 시점 기준 지원 기간이 길어 장기 운영에서 업그레이드 부담 낮춤
+  - (단, `sharp` 같은 네이티브 모듈이 많으면 Alpine에서 호환 이슈가 날 수 있어 검증 필요)
+
+### BE: `eclipse-temurin:21-jre-alpine`
+
+- ARM 지원: O
+- 사이즈: 72.63 MB
+- 선택 이유:
+  - Temurin은 `21-jre-alpine`처럼 JRE-only + Alpine 조합을 공식 이미지로 제공 → 런타임 경량화 전략을 표준적으로 구현 가능
+  - 런타임에는 JRE만 포함되므로 이미지 크기와 취약점 표면을 줄여 배포/운영 효율 상승
+  - Alpine 베이스로 이미지 전송 비용과 기동 시간을 줄이는 경량화 이점
+  - API 서버는 스케일 아웃 가능성이 높아 이미지 교체가 잦아질 수 있어 멀티스테이지+경량 런타임이 배포 시간/네트워크 비용 절감에 유리
+
+### AI: `python:3.10-slim`
+
+- ARM 지원: O
+- 사이즈: 43.48 MB
+- 선택 이유:
+  - NumPy/Pandas 등은 C/Fortran 확장 모듈 포함
+  - PyPI의 사전 빌드 wheel은 대부분 glibc 기반(manylinux) → musl 기반 Alpine과 호환 안 되는 경우 많음
+  - Alpine에서는 소스 컴파일이 필요해 빌드 시간이 크게 증가(의존성 많은 AI에서 CI 병목)
+  - slim 이미지는 glibc 기반이라 PyPI wheel을 그대로 설치 가능
+
+---
+
+# 8. 환경 변수
+
+## Next.js
+
+| 환경변수 | 설명 | 예시 |
+| --- | --- | --- |
+| `NEXT_API_URL` | 브라우저에서 사용할 백엔드 API 주소 | `https://api.example.com` |
+| `NODE_ENV` | 환경 구분(개발/운영) | `prod` 또는 `dev` |
+
+## Spring Boot
+
+| 환경변수 | 설명 | 예시 |
+| --- | --- | --- |
+| `SPRING_DATASOURCE_URL` | MySQL 접속 주소(JDBC) | `jdbc:mysql://db:3306/appdb` |
+| `SPRING_DATASOURCE_USERNAME` | DB 접속 ID | `appuser` |
+| `SPRING_DATASOURCE_PASSWORD` | DB 접속 비밀번호 | `securepassword` |
+| `JWT_SECRET` | JWT 서명 키(보안 정보) | `super-secret-key` |
+| `REDIS_HOST` | Redis 접속 주소 | `redis://redis:6379` |
+| `FAST_API_URL` | AI 서버 URL | `https://ai-api.example.com` |
+| `ENV` | 실행 환경 | `prod` 또는 `dev` |
+
+## AI (FastAPI + AI Model) (임시)
+
+| 환경변수 | 설명 | 예시 |
+| --- | --- | --- |
+| `API_HOST` | FastAPI 바인딩 호스트 | `0.0.0.0` |
+| `API_PORT` | FastAPI 리스닝 포트 | `8000` |
+| `ENV` | 실행 환경 | `prod` 또는 `dev` |
+| `CHROMA_HOST` | ChromaDB 호스트 | `localhost` 또는 `chroma` |
+| `CHROMA_PORT` | ChromaDB 포트 | `8001` |
+| `HF_HOME` | HF 홈(캐시/설정) 루트 | `/cache/huggingface` |
+| `TRANSFORMERS_CACHE` | transformers 캐시 디렉토리 | `/cache/huggingface/transformers` |
+| `HF_HUB_DISABLE_TELEMETRY` | 텔레메트리 비활성화 | `1` |
+| `HUGGINGFACE_HUB_TOKEN` | HF Hub 인증 토큰 | `hf_xxxxxxxxxxxxxxxxx` |
+
+## MySQL
+
+| 환경변수 | 설명 | 예시 |
+| --- | --- | --- |
+| `MYSQL_ROOT_PASSWORD` | 루트 비밀번호 | `rootpass` |
+| `MYSQL_DATABASE` | 기본 DB 이름 | `ktb8` |
+| `MYSQL_USER` | 유저명 | `ktb8user` |
+| `MYSQL_PASSWORD` | 유저 PW | `ktb8pass` |
+
+## Redis
+
+- 별도 환경변수 없이 기본 설정으로 실행 가능
+
+---
+
+# 9. Dockerfile, docker-compose.yml
+
+## FE (Next.js)
+
+**Dockerfile**
+
+```dockerfile
+# 의존성 설치
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+
+# 빌드
+FROM node:24-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
+
+# 실행
+FROM node:24-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+**docker-compose.fe.yml**
+
+```yaml
+version: "3.8"
+
+services:
+  nextjs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nextjs-app
+    restart: always
+    environment:
+      PORT: "3000"
+      NODE_ENV: "production"
+    ports:
+      - "3000:3000"
+```
+
+---
+
+## BE (Spring)
+
+**Dockerfile**
+
+```dockerfile
+FROM eclipse-temurin:21-jdk-alpine AS builder
+WORKDIR /app
+
+COPY gradlew .
+COPY gradle/ gradle/
+COPY build.gradle settings.gradle ./
+RUN chmod +x gradlew
+RUN ./gradlew --no-daemon dependencies
+
+COPY src/ src/
+RUN ./gradlew --no-daemon bootJar -x test
+
+FROM eclipse-temurin:21-jre-alpine AS runner
+WORKDIR /app
+ENV JAVA_OPTS=""
+
+COPY --from=builder /app/build/libs/app.jar /app/app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["sh","-c","java $JAVA_OPTS -jar /app/app.jar"]
+```
+
+- Gradle에서 bootJar 이름을 `app.jar`로 고정
+- `ENTRYPOINT ["java", ...]`(exec form)은 쉘을 안 거치므로 `$JAVA_OPTS`가 자동 적용되지 않음  
+  → `sh -c`를 거쳐 `java $JAVA_OPTS ...` 실행
+
+**docker-compose.be.yml**
+
+```yaml
+version: "3.8"
+
+services:
+  springboot-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: springboot-server
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JAVA_OPTS: ""
+    restart: always
+```
+
+---
+
+## AI (FastAPI)
+
+**Dockerfile**
+
+```dockerfile
+FROM python:3.10-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 8000
+CMD ["gunicorn","-k","uvicorn.workers.UvicornWorker","app:app","--bind","0.0.0.0:8000","--workers","2"]
+```
+
+- gunicorn + uvicorn worker 조합(프로세스 여러 개로 CPU 활용)
+
+**docker-compose.ai.yml**
+
+```yaml
+version: "3.8"
+
+services:
+  chroma-db:
+    image: chromadb/chroma
+    container_name: chroma-db
+    ports:
+      - "8001:8000"  # 호스트에서 직접 접근 필요 없으면 제거 가능
+    volumes:
+      - chroma_data:/chroma/.chromadb
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/api/v2/heartbeat >/dev/null 2>&1 || wget -qO- http://localhost:8000/api/v1/heartbeat >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ai-server:
+    build: ./ai-server
+    container_name: ai-server
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      CHROMA_HOST: "http://chroma-db:8000"
+      HF_HOME: "/cache/huggingface"
+      TRANSFORMERS_CACHE: "/cache/huggingface"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      # private 모델이면 아래 토큰 필요
+      # HUGGINGFACE_HUB_TOKEN: "${HUGGINGFACE_HUB_TOKEN}"
+    volumes:
+      - hf_cache:/cache/huggingface
+    depends_on:
+      chroma-db:
+        condition: service_healthy
+    restart: always
+
+volumes:
+  chroma_data:
+  hf_cache:
+```
+
+---
+
+## MySQL, Redis
+
+```yaml
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: ktb8
+      MYSQL_USER: ktb8user
+      MYSQL_PASSWORD: ktb8pass
+      MYSQL_ROOT_PASSWORD: rootpass
+      TZ: Asia/Seoul
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_0900_ai_ci
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+
+volumes:
+  mysql_data:
+  redis_data:
+```
