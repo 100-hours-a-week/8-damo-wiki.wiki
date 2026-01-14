@@ -151,7 +151,7 @@
 | 300 | 103.76 | 1.04% | 1.04% | 2.09s | 2.79s | 14.00s | 31.24s | Fail | Fail |
 
 **에러 원인:** DB에서 타임아웃 발생  
-<img width="2620" height="970" alt="image" src="https://github.com/user-attachments/assets/46e4722d-641f-4d40-a25c-4039236a14dd" />
+<img width="1050" height="370" alt="image" src="https://github.com/user-attachments/assets/46e4722d-641f-4d40-a25c-4039236a14dd" />
 
 ---
 
@@ -358,7 +358,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 ---
 
 # 5. 아키텍처
-<img width="1470" height="1308" alt="image" src="https://github.com/user-attachments/assets/7c544947-ef44-442d-b130-d0f0be9f367a" />
+<img width="650" height="738" alt="image" src="https://github.com/user-attachments/assets/7c544947-ef44-442d-b130-d0f0be9f367a" />
 
 - 참고 링크
   [[CL] 아키텍쳐 설계 및 기술 사용 이유](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BCL%5D-%EC%95%84%ED%82%A4%ED%85%8D%EC%B3%90-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B8%B0%EC%88%A0-%EC%82%AC%EC%9A%A9-%EC%9D%B4%EC%9C%A0)
@@ -366,7 +366,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 ---
 
 # 6. CI/CD 다이어그램
-<img width="1682" height="826" alt="image" src="https://github.com/user-attachments/assets/b2511c77-cd10-42ce-90a4-70b9dfe2fbc3" />
+<img width="982" height="426" alt="image" src="https://github.com/user-attachments/assets/b2511c77-cd10-42ce-90a4-70b9dfe2fbc3" />
 
 1. 개발자가 GitHub에 PR 생성 및 merge
 2. GitHub Actions(CI/CD) 워크플로우 트리거
