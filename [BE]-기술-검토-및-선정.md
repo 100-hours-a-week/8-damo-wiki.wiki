@@ -1,6 +1,3 @@
-# 기술 검토 및 선정
-[notion 링크 바로가기](https://www.notion.so/2e4055f590598021be66c49ace8ab365?source=copy_link)
-
 # 언어 - Java 21
 
 ## 설명
@@ -9,17 +6,14 @@ Java 21은 2023년 9월 출시된 최신 LTS 버전으로, Virtual Thread, Patte
 
 ## 다른 LTS 버전 비교
 
-
-
-구분 | Java 8 | Java 11 | Java 17 | Java 21
--- | -- | -- | -- | --
-이전 LTS 대비 성능, 운영 개선 포인트 | Java 7 대비: 람다/스트림 도입으로 병렬 처리 패턴 변화, JIT·라이브러리 개선 | 기본 GC가 G1 → 지연시간 안정성 개선, 런타임·관측(JFR) 성숙 | 저지연 GC(ZGC, Shenandoah) 실사용 가능, JIT·런타임 최적화 누적 | Virtual Threads로 동시성 비용 구조 변화, ZGC 세대화로 GC 효율 향상
-추가된 핵심 기능 / API | Lambda Expressions,  Stream API | 표준 HTTP Client, JFR 활용 강화 | Sealed Classes |  
-, Records, Pattern Matching | **Virtual Threads |   |   |  
-,** Sequenced, Collections, FFM API |   |   |   |  
-LTS 지원 종료 (Oracle 기준) | 2030-12 | 2024-09 | 2029-09 | 2031-09
-Spring Boot 호환 범위 | Boot 2.0 ~ 2.7(Boot 3+ ❌) | Boot 2.x (특히 2.7)(Boot 3+ ❌) | Boot 2.7 / 3.x / 4.0(Boot 3+ 최소 요구 버전) | Boot 2.7 (≤21)Boot 3.2+ / 3.4 / 3.5 / 4.0
-
+| 구분 | Java 8 | Java 11 | Java 17 | Java 21 | Java 25 |
+| --- | --- | --- | --- | --- | --- |
+| 이전 LTS 대비 성능, 운영 개선 포인트 | Java 7 대비: 람다/스트림 도입으로 병렬 처리 패턴 변화, JIT·라이브러리 개선 | 기본 GC가 G1 → 지연시간 안정성 개선, 런타임·관측(JFR) 성숙 | 저지연 GC(ZGC, Shenandoah) 실사용 가능, JIT·런타임 최적화 누적 | Virtual Threads로 동시성 비용 구조 변화, ZGC 세대화로 GC 효율 향상 | Generational Shenandoah로 GC 효율 개선, AOT 최적화로 시작 시간 단축, JFR 기반 CPU 타임 프로파일링으로 성능 분석 정교화  |
+| 추가된 핵심 기능 / API | Lambda Expressions,  Stream API | 표준 HTTP Client, JFR 활용 강화 | Sealed Classes
+, Records, Pattern Matching | Virtual Threads
+, Sequenced, Collections, FFM API | Scoped Values (정식), Declarations, Flexible Constructor Bodies, Methods, Primitive Types in Patterns (Preview), Structured Concurrency |
+| LTS 지원 종료 (Oracle 기준) | 2030-12 | 2024-09 | 2029-09 | 2031-09 | 2033-09 (Premier Support는 2030-09까지) Oracle |
+| Spring Boot 호환 범위 | Boot 2.0 ~ 2.7(Boot 3+ ❌) | Boot 2.x (특히 2.7)(Boot 3+ ❌) | Boot 2.7 / 3.x / 4.0(Boot 3+ 최소 요구 버전) | Boot 2.7 (≤21)Boot 3.2+ / 3.4 / 3.5 / 4.0 | Boot 3.5.5+ / 4.0+ (Java 17~25 지원) |
 
 | 항목 | **Java 8** | **Java 11** | **Java 17** | **Java 21** |
 | --- | --- | --- | --- | --- |
@@ -29,15 +23,16 @@ Spring Boot 호환 범위 | Boot 2.0 ~ 2.7(Boot 3+ ❌) | Boot 2.x (특히 2.7)(
 | **컨텍스트 스위칭** | OS 레벨 (느림, 수십 μs) | OS 레벨 (느림, 수십 μs) | OS 레벨 (느림, 수십 μs) | JVM 레벨 (빠름, 수 μs) |
 | **Executor 개선** | 기본 `ThreadPoolExecutor` | 기본 `ThreadPoolExecutor` | 기본 `ThreadPoolExecutor` | `newVirtualThreadPerTaskExecutor()` |
 
-| 구분 | **Java 8** | **Java 11** | **Java 17** | **Java 21** |
-| --- | --- | --- | --- | --- |
-| **기본 GC (디폴트)** | **Parallel GC** (서버 VM 기준) | **G1 GC** | **G1 GC** | **G1 GC** |
-| **해당 버전에서 추가된 GC** | 기존 Serial / Parallel / CMS / G1 성숙 | **Epsilon GC (No-Op)**, **ZGC (Experimental)** | 신규 GC 자체는 없음※ ZGC·Shenandoah가 이미 포함 | **Generational ZGC** |
-| **PermGen 영역** | **존재**(Class 메타데이터 고정 크기) | **삭제** → Metaspace 도입 | Metaspace | Metaspace |
-| **PermGen / Metaspace 효과** | PermGen OOM 발생 가능 | Native 메모리 기반OOM 리스크 감소 | 동일 | 동일 |
-| **ZGC 상태** | ❌ 미지원 | Experimental | Production Ready | **Generational ZGC (정식)** |
-| ZGC 최대 힙 | ❌ 미지원 | 4TB (Linux) | 16TB | 16TB |
-| **ZGC 중단 시간** | ❌ 미지원 | < 10ms (목표) | < 10ms (목표) | **< 1ms (Generational)** |
+| 구분 | Java 8 | Java 11 | Java 17 | Java 21 | Java 25 |
+| --- | --- | --- | --- | --- | --- |
+| 기본 GC (디폴트) | Parallel GC (서버 VM 기준) | G1 GC | G1 GC | G1 GC | G1 GC |
+| 해당 버전에서 추가된 GC | 기존 Serial / Parallel / CMS / G1 성숙 | Epsilon GC (No-Op), ZGC (Experimental) | 신규 GC 자체는 없음※ ZGC·Shenandoah가 이미 포함 | Generational ZGC | Generational Shenandoah (정식)  |
+| PermGen 영역 | 존재(Class 메타데이터 고정 크기) | 삭제 → Metaspace 도입 | Metaspace | Metaspace | Metaspace |
+| PermGen / Metaspace 효과 | PermGen OOM 발생 가능 | Native 메모리 기반OOM 리스크 감소 | 동일 | 동일 | 동일 |
+| Shenandoah GC | ❌ 미지원 | 백포트 가능  | Production Ready | Production Ready | Generational Mode (정식) |
+| ZGC 상태 | ❌ 미지원 | Experimental | Production Ready | Generational ZGC (정식) | Generational ZGC (정식) |
+| ZGC 최대 힙 | ❌ 미지원 | 4TB (Linux) | 16TB | 16TB | 16TB |
+| ZGC 중단 시간 | ❌ 미지원 | < 10ms (목표) | < 10ms (목표) | < 1ms (Generational) | < 1ms (Generational) |
 
 ## 선택 이유
 
@@ -634,7 +629,7 @@ RDBMS는 데이터를 행과 열로 구성된 테이블 형태로 저장하고 �
 | 단순 SELECT 성능 | 단순 읽기(프라이머리 키 기반, 짧은 쿼리)에 최적화 | MySQL과 단순 읽기 성능은 비슷하거나 약간 개선된 수준 | MySQL/MariaDB 대비 미세하게 느림 |
 | INSERT/쓰기 성능 | 단일 INSERT에서 빠른 편 | MySQL 대비 쓰기 처리량과 동시성을 강화 | 대량 INSERT나 동시 쓰기에서 높은 처리량 |
 | 집계/통계 쿼리 성능 | 단순 SUM/COUNT 정도의 집계는 충분히 빠름
-다중 JOIN·서브쿼리·복잡한 GROUP BY/윈도우 함수가 많은 분석성 쿼리는 약함 | MySQL보다 플래너와 인덱스 최적화가 개선 | 복잡한 조인·집계·윈도우 함수·CTE에 강하고, 병렬 쿼리와 다양한 인덱스(GIN/BRIN 등) 덕분에 대규모 집계/통계·OLAP 성격 쿼리에서 우수한 성능 |
+다중 JOIN, 서브쿼리, 복잡한 GROUP BY/윈도우 함수가 많은 분석성 쿼리는 약함 | MySQL보다 플래너와 인덱스 최적화가 개선 | 복잡한 조인, 집계, 윈도우 함수·CTE에 강하고, 병렬 쿼리와 다양한 인덱스(GIN/BRIN 등) 덕분에 대규모 집계/통계, OLAP 성격 쿼리에서 우수한 성능 |
 | **SQL 표준 준수** | 보통 수준 | 보통 수준 | **높음** |
 | **읽기 성능** | **빠름**(read-heavy) | MySQL보다 빠름 | 우수 |
 | **쓰기/동시성** | 강함 | 강함 | 복잡 + 장시간 트랜잭션도 강함 |
@@ -767,7 +762,7 @@ In-Memory DB는 기존 데이터베이스가 디스크에 데이터를 저장하
 | **자료구조** | String, List, Set, Sorted Set, Hash, Bitmap, HyperLogLog, Stream, Geospatial | String (단순 key-value) | Map, List, Set, Queue, MultiMap, Ringbuffer, ReplicatedMap | Cache, Map, Set, Queue, AtomicLong, AtomicSequence |
 | **TTL 지원** | 키 단위 TTL 설정 가능 (초/밀리초), EXPIRE, EXPIREAT, TTL 명령어 제공 | 키 단위 TTL 설정 가능 (초 단위), 설정 시 지정 또는 touch로 갱신 | Entry 단위 TTL 설정 가능, idle time 및 time-to-live 지원 | Entry 단위 TTL 설정 가능, eager/lazy eviction 정책 지원 |
 | **부가 기능** | Pub/Sub 메시징, Lua 스크립팅,  Sentinel (HA) Cluster 모드, 영속성 (RDB, AOF), Streams 등 | 멀티스레드, CAS (Compare-And-Swap), Binary 프로토콜 등 | 분산 컴퓨팅, 분산 락, Pub/Sub, MapReduce, 이벤트 리스너 등 | SQL 쿼리 (ANSI-99), ACID 트랜잭션, 스트리밍 처리, 영속성 (메모리+디스크) |
-| **Spring Boot 연동성** | 매우 우수 | 우수 | 우수 | 우수 |
+| **Spring Boot 연동성** | **매우 우수** | **우수** | **우수** | **우수** |
 | **설정 복잡도** | 낮음 | 매우 낮음 | 중간 | 높음  |
 
 다모 서비스는 다양한 자료구조 활용의 필요성, pub/sub, ttl, Spring Data Redis를 통한 Spring Boot와의 호환성 등의 기능을 복합적으로 제공하는 Redis를 사용하는 것으로 결정했습니다.
@@ -810,3 +805,56 @@ Message Queue는 Queue라는 선입선출(First In First Out) 자료구조를 �
 - 비동기 처리: Producer가 Consumer에게 직접 전송하지 않고 큐에 저장하여 Consumer가 자신의 처리량에 맞게 비동기로 처리
 - 낮은 결합도: 중간에 큐를 두기 때문에 Consumer의 장애 발생 시에도 큐에 저장하여 장애 전파를 방지하고, 효율적인 유지보수가 가능
 - 신뢰성: Consumer가 장애 발생으로 작업을 수행하지 못해도 복구 후 큐에 저장된 메시지를 통해 재시도 가능
+
+## Message Queue 비교
+
+다모 서비스는 음식점 데이터 수집 파이프라인 구축에 Message Queue를 고려하고 있습니다. 그래서 대표적인 Message Queue 3가지를 비교해보았습니다.
+
+| 항목 | RabbitMQ | Redis Stream | Kafka |
+| --- | --- | --- | --- |
+| 메시지 내구성 | 디스크 영속 가능 (queue durable + persistent message) | 메모리 기반 (RDB/AOF로 영속성 제공, 주기적 백업) | 디스크 기반 강력한 내구성 |
+| 순서 보장 | Queue 단위 보장 (단일 consumer 조건) | Consumer Group 내 Consumer당 순서 보장 | Partition 내 순서 보장 |
+| 처리량 | 중간 (수만 TPS) | 중상 (수만수십만 TPS) | 매우 높음 (수십만~수백만 TPS) |
+| 메시지 소비 방식 | Push 기반 (consumer가 구독) | Pull 기반 (XREAD, XREADGROUP) | Pull 기반 (consumer가 polling) |
+| 메시지 재처리 | Requeue / DLQ (Dead Letter Exchange) | PEL(Pending Entries List) + XCLAIM, XAUTOCLAIM | Consumer Group Offset 조정으로 재처리 |
+| 운영 편의성 | 관리 UI 풍부(Management Plugin), 설정 직관적, 모니터링 용이 | 가장 단순 (Redis 명령어 연장선), 별도 UI 없음 | 복잡 (Zookeeper/KRaft, 클러스터 관리, 파티션/리밸런싱 튜닝 필수) |
+| 확장성 | 수직 확장 중심, 클러스터링 가능하나 제한적 | Redis Cluster로 수평 확장 가능하나 Stream 샤딩 수동 관리 | 뛰어난 수평 확장 (파티션 추가) |
+| 사용 사례 | 작업 큐, 비동기 작업 처리, RPC 패턴, 라우팅이 복잡한 메시징 | 실시간 이벤트 처리, 경량 스트리밍, fan-out, 알림 | 대규모 이벤트 스트리밍, 로그 수집, 데이터 파이프라인, CDC |
+
+서비스 권역을 넓히게 된다면 더 많은 음식점 데이터 수집이 생길 것으로 예상 됩니다. 그래서 Partition을 추가하여 간편하게 수평 확장을 할 수 있고, 디스크 기반 로그 저장으로 유실 걱정 없는 Kafka를 사용하는 것으로 결정했습니다.
+
+## 선정 이유
+
+### 1. 대규모 음식점 데이터 수집의 구조적 문제
+
+카카오맵 **카테고리 기반 장소 검색 API**는 다음과 같은 제약을 가지고 있습니다.
+
+- `rect(좌측 X, 좌측 Y, 우측 X, 우측 Y)` 단위로 검색 범위 지정
+- 하나의 rect 당 **최대 3페이지**
+- 페이지당 **최대 15개 장소 반환**
+
+이로 인해 서울 전역 음식점 데이터(약 12만 개)를 수집하기 위해서는 rect를 최대한 **작은 단위로 분할하여 음식점** 중복, 누락 없이 **API 호출** 수행해야 합니다. 페이지당 평균 10개 음식점이 조회된다고 가정하면, **약 12,000건 이상의 음식점 수집 이벤트 발생가 발생하게 됩니다.** 즉, 음식점 데이터 수집 과정 자체가 **대량의 이벤트를 안정적으로 생성하는 구조**를 요구합니다.
+
+### 2. 서비스 별 처리량 불균형과 장애 전파 방지
+
+```java
+[음식점 데이터 수집 서비스] -> [메뉴 정보 크롤링 서비스]
+```
+
+해당 구조에는 명확한 문제가 존재합니다.
+
+- 음식점 데이터 수집
+    - API 호출 중심
+    - 상대적으로 빠른 처리
+- 메뉴 정보 크롤링
+    - 외부 페이지 접근
+    - 파싱, 네트워크 지연
+    - **처리 시간이 길고 변동성 큼**
+
+해당 구조로 음식점 데이터 수집 서비스와 메뉴 정보 크롤링 서비스가 결합되어 있으면 상대적으로 오랜 시간이 걸리는 크롤링 서비스의 작업 지연이 발생으로 장애가 발생할 수 있습니다. 이로인해 장애가 음식점 데이터 수집 서비스까지 전파가 되어 데이터 수집이 정상적으로 이뤄질 수 없게 됩니다.
+
+```java
+[음식점 데이터 수집 서비스] -> Kafka -> [메뉴 정보 크롤링 서비스]
+```
+
+두 서비스 사이에 Kafka를 두어서 음식점 데이터를 수집할 때마다 이벤트를 발행하여 Kafka에 저장하고 즉시 다음 작업을 수행합니다. 이후 크롤링 서비스에서는 자신의 처리량에 맞게 비동기적으로 이벤트를 소비하여 작업을 수행할 수 있습니다. 이렇게 되면 장애 발생과 장애 전파의 위험이 줄어들고, 일시적인 지연이나 장애가 발생해도 Kafka에서 안전하게 보관하기 때문에 안정적으로 데이터를 수집할 수 있습니다.
