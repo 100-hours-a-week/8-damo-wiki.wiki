@@ -430,7 +430,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
   [[CL] 아키텍쳐 설계 및 기술 사용 이유](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BCL%5D-%EC%95%84%ED%82%A4%ED%85%8D%EC%B3%90-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B8%B0%EC%88%A0-%EC%82%AC%EC%9A%A9-%EC%9D%B4%EC%9C%A0)
 
 # 6. DB(직접 설치, 컨테이너, RDS)
-## 1) DB 직접 설치 대신 Docker Container를 쓰는 이유
+## 6.1 DB 직접 설치 대신 Docker Container를 쓰는 이유
 
 - 재현성/표준화
     - 로컬과 서버 환경을 이미지로 고정해 환경을 일관되게 유지하며 구성 표준화 쉬움
@@ -443,7 +443,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 
 ---
 
-## 2) Docker Container 대신 RDS(관리형 DB)를 쓰는 이유
+## 6.2 Docker Container 대신 RDS(관리형 DB)를 쓰는 이유
 
 ### damo 서비스에서 중요한 부분
 
@@ -461,7 +461,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 - 데이터 보호(백업/복구)
     - 추천/투표 결과는 서비스 품질뿐 아니라 데이터 자산(학습 데이터로 활용)이 될 수 있어, 시점 복구/백업 체계가 중요
 
-## 3) 비교
+## 6.3 비교
 
 컨테이너 만으로도“구성”은 가능하지만 운영에서의 문제(백업/복구/장애 대응/패치/모니터링)까지 직접 구현해서 대응하기에는 어려움 존재
 
@@ -473,13 +473,13 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 
 ---
 
-## 4) DB 설계/확장 로드맵
+## 6.4 DB 설계/확장 로드맵
 
-- 초기: RDS Single-AZ 1대로 시작
-- 확장 조건
-    - 트래픽 증가에 따른 HA 필요(장애가 치명적) → Multi-AZ로 전환(가용성 목적)
-    - SELECT 병목 확인(피크 시간 CPU/슬로우쿼리/Top SQL이 SELECT 등등) → Read Replica 추가(예: large+medium)
-    - 쓰기/락 병목이면 Replica보다 Writer 스케일업/쿼리, 인덱스/캐시 최적화가 우선
+초기: RDS Single-AZ 1대로 시작
+확장 조건
+- 트래픽 증가에 따른 HA 필요(장애가 치명적) → Multi-AZ로 전환(가용성 목적)
+- SELECT 병목 확인(피크 시간 CPU/슬로우쿼리/Top SQL이 SELECT 등등) → Read Replica 추가(예: large+medium)
+- 쓰기/락 병목이면 Replica보다 Writer 스케일업/쿼리, 인덱스/캐시 최적화가 우선
 ### 로드맵
     
 ### Stage 1 — V1 ~ V2 런칭 (최소 비용, 관측 중심)
@@ -538,7 +538,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 
 ---
 
-### 5) 비용
+### 6.5 비용
 - EC2+컨테이너가 일반적으로 저렴
     - HA와 읽기 분산을 직접 구현하더라도, 결국 필요한 DB 인스턴스 수(Primary + Replica)는 RDS 구성과 동일
 - RDS는 일반적으로 비쌈(관리형 프리미엄 - 장애 감지·승격·엔드포인트 전환·백업/복구·모니터링)
@@ -555,7 +555,7 @@ RDS | db.m7g.large | 0.2344 | 서울(ap-northeast-2)
 <!-- notionvc: 2df7ba47-5c58-4865-b8b5-770b00e566e1 -->
 ---
 
-# 6. CI/CD 다이어그램
+# 7. CI/CD 다이어그램
 <img width="982" height="426" alt="image" src="https://github.com/user-attachments/assets/b2511c77-cd10-42ce-90a4-70b9dfe2fbc3" />
 
 1. 개발자가 GitHub에 PR 생성 및 merge
@@ -578,7 +578,7 @@ RDS | db.m7g.large | 0.2344 | 서울(ap-northeast-2)
 
 ---
 
-# 7. Docker 기술 요소 요약
+# 8. Docker 기술 요소 요약
 
 | 구성 요소 | 베이스 이미지 | 컨테이너 수 | 주요 포트 | 역할 |
 | --- | --- | --- | --- | --- |
@@ -590,7 +590,7 @@ RDS | db.m7g.large | 0.2344 | 서울(ap-northeast-2)
 
 ---
 
-## 7.1 Base 이미지 선택 이유
+## 8.1 Base 이미지 선택 이유
 
 ### FE: `node:24-alpine`
 
@@ -623,7 +623,7 @@ RDS | db.m7g.large | 0.2344 | 서울(ap-northeast-2)
 
 ---
 
-# 8. 환경 변수
+# 9. 환경 변수
 
 ## Next.js
 
@@ -673,7 +673,7 @@ RDS | db.m7g.large | 0.2344 | 서울(ap-northeast-2)
 
 ---
 
-# 9. Dockerfile, docker-compose.yml
+# 10. Dockerfile, docker-compose.yml
 
 ## FE (Next.js)
 
