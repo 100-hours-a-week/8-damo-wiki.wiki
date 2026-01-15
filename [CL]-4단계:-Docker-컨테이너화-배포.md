@@ -424,8 +424,7 @@ t계열이 m계열(non-burstable)에 비해 비용 대비 효율에서 유리한
 ---
 
 # 5. 아키텍처
-<img width="850" height="738" alt="스크린샷 2026-01-15 오후 1 21 06" src="https://github.com/user-attachments/assets/7b776dce-77a3-4cb6-9ad9-20d6d57e1c71" />
-
+<img width="850" height="738" alt="스크린샷 2026-01-15 오후 4 56 34" src="https://github.com/user-attachments/assets/cfb33095-bed1-426b-9f27-313f8c6edf68" />
 
 
 - 참고 링크
