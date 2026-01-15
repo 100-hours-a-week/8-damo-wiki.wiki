@@ -8,10 +8,8 @@ Java 21은 2023년 9월 출시된 최신 LTS 버전으로, Virtual Thread, Patte
 
 | 구분 | Java 8 | Java 11 | Java 17 | Java 21 | Java 25 |
 | --- | --- | --- | --- | --- | --- |
-| 이전 LTS 대비 성능, 운영 개선 포인트 | Java 7 대비: 람다/스트림 도입으로 병렬 처리 패턴 변화, JIT·라이브러리 개선 | 기본 GC가 G1 → 지연시간 안정성 개선, 런타임·관측(JFR) 성숙 | 저지연 GC(ZGC, Shenandoah) 실사용 가능, JIT 런타임 최적화 누적 | Virtual Threads로 동시성 비용 구조 변화, ZGC 세대화로 GC 효율 향상 | Generational Shenandoah로 GC 효율 개선, AOT 최적화로 시작 시간 단축,  |
-| 추가된 핵심 기능 / API | Lambda Expressions,  Stream API | 표준 HTTP Client, JFR 활용 강화 | Sealed Classes
-, Records, Pattern Matching | Virtual Threads
-, Sequenced, Collections, FFM API | Scoped Values, Flexible Constructor Bodies, Structured Concurrency |
+| 이전 LTS 대비 성능, 운영 개선 포인트 | Java 7 대비: 람다/스트림 도입으로 병렬 처리 패턴 변화, JIT·라이브러리 개선 | 기본 GC가 G1 → 지연시간 안정성 개선, 런타임 관측 성숙 | 저지연 GC(ZGC, Shenandoah) 실사용 가능, JIT 런타임 최적화 누적 | Virtual Threads로 동시성 비용 구조 변화, ZGC 세대화로 GC 효율 향상 | Generational Shenandoah로 GC 효율 개선, AOT 최적화로 시작 시간 단축,  |
+| 추가된 핵심 기능 / API | Lambda Expressions,  Stream API | 표준 HTTP Client, JFR 활용 강화 | Sealed Classes, Records, Pattern Matching | Virtual Threads, Sequenced, Collections, FFM API | Scoped Values, Flexible Constructor Bodies, Structured Concurrency |
 | LTS 지원 종료 | 2030-12 | 2024-09 | 2029-09 | 2031-09 | 2033-09 |
 | Spring Boot 호환 범위 | Boot 2.0 ~ 2.7(Boot 3+ ❌) | Boot 2.x (특히 2.7)(Boot 3+ ❌) | Boot 2.7 / 3.x / 4.0(Boot 3+ 최소 요구 버전) | Boot 2.7 (≤21)Boot 3.2+ / 3.4 / 3.5 / 4.0 | Boot 3.5.5+ / 4.0+ |
 
