@@ -8,20 +8,22 @@ Java 21은 2023년 9월 출시된 최신 LTS 버전으로, Virtual Thread, Patte
 
 | 구분 | Java 8 | Java 11 | Java 17 | Java 21 | Java 25 |
 | --- | --- | --- | --- | --- | --- |
-| 이전 LTS 대비 성능, 운영 개선 포인트 | Java 7 대비: 람다/스트림 도입으로 병렬 처리 패턴 변화, JIT·라이브러리 개선 | 기본 GC가 G1 → 지연시간 안정성 개선, 런타임·관측(JFR) 성숙 | 저지연 GC(ZGC, Shenandoah) 실사용 가능, JIT·런타임 최적화 누적 | Virtual Threads로 동시성 비용 구조 변화, ZGC 세대화로 GC 효율 향상 | Generational Shenandoah로 GC 효율 개선, AOT 최적화로 시작 시간 단축, JFR 기반 CPU 타임 프로파일링으로 성능 분석 정교화  |
+| 이전 LTS 대비 성능, 운영 개선 포인트 | Java 7 대비: 람다/스트림 도입으로 병렬 처리 패턴 변화, JIT·라이브러리 개선 | 기본 GC가 G1 → 지연시간 안정성 개선, 런타임·관측(JFR) 성숙 | 저지연 GC(ZGC, Shenandoah) 실사용 가능, JIT·런타임 최적화 누적 | Virtual Threads로 동시성 비용 구조 변화, ZGC 세대화로 GC 효율 향상 | Generational Shenandoah로 GC 효율 개선, AOT 최적화로 시작 시간 단축,  |
 | 추가된 핵심 기능 / API | Lambda Expressions,  Stream API | 표준 HTTP Client, JFR 활용 강화 | Sealed Classes
 , Records, Pattern Matching | Virtual Threads
-, Sequenced, Collections, FFM API | Scoped Values (정식), Declarations, Flexible Constructor Bodies, Methods, Primitive Types in Patterns (Preview), Structured Concurrency |
-| LTS 지원 종료 (Oracle 기준) | 2030-12 | 2024-09 | 2029-09 | 2031-09 | 2033-09 (Premier Support는 2030-09까지) Oracle |
-| Spring Boot 호환 범위 | Boot 2.0 ~ 2.7(Boot 3+ ❌) | Boot 2.x (특히 2.7)(Boot 3+ ❌) | Boot 2.7 / 3.x / 4.0(Boot 3+ 최소 요구 버전) | Boot 2.7 (≤21)Boot 3.2+ / 3.4 / 3.5 / 4.0 | Boot 3.5.5+ / 4.0+ (Java 17~25 지원) |
+, Sequenced, Collections, FFM API | Scoped Values, Flexible Constructor Bodies, Structured Concurrency |
+| LTS 지원 종료 | 2030-12 | 2024-09 | 2029-09 | 2031-09 | 2033-09 |
+| Spring Boot 호환 범위 | Boot 2.0 ~ 2.7(Boot 3+ ❌) | Boot 2.x (특히 2.7)(Boot 3+ ❌) | Boot 2.7 / 3.x / 4.0(Boot 3+ 최소 요구 버전) | Boot 2.7 (≤21)Boot 3.2+ / 3.4 / 3.5 / 4.0 | Boot 3.5.5+ / 4.0+ |
 
-| 항목 | **Java 8** | **Java 11** | **Java 17** | **Java 21** |
-| --- | --- | --- | --- | --- |
-| **Thread 모델** | Platform Thread만 지원 | Platform Thread만 지원 | Platform Thread만 지원 | Platform Thread + Virtual Thread |
-| **최대 스레드 수** | ~수천 개 (메모리·OS 제약) | ~수천 개 (메모리 제약) | ~수천 개 (메모리 제약) | ~수백만 개 (JVM 관리) |
-| **스레드당 메모리** | 약 1MB (OS 스레드 스택) | 약 1MB (OS 스레드) | 약 1MB (OS 스레드) | 수 KB (Virtual Thread) |
-| **컨텍스트 스위칭** | OS 레벨 (느림, 수십 μs) | OS 레벨 (느림, 수십 μs) | OS 레벨 (느림, 수십 μs) | JVM 레벨 (빠름, 수 μs) |
-| **Executor 개선** | 기본 `ThreadPoolExecutor` | 기본 `ThreadPoolExecutor` | 기본 `ThreadPoolExecutor` | `newVirtualThreadPerTaskExecutor()` |
+| 항목 | **Java 8** | **Java 11** | **Java 17** | **Java 21** | **Java 21** |
+| --- | --- | --- | --- | --- | --- |
+| **Thread 모델** | Platform Thread만 지원 | Platform Thread만 지원 | Platform Thread만 지원 | Platform Thread + Virtual Thread | Platform Thread + Virtual Thread(안정화) |
+| **최대 스레드 수** | ~수천 개 (메모리·OS 제약) | ~수천 개 (메모리 제약) | ~수천 개 (메모리 제약) | ~수백만 개 (JVM 관리) | ~수백만 개 (JVM 관리) |
+| **스레드당 메모리** | 약 1MB (OS 스레드 스택) | 약 1MB (OS 스레드) | 약 1MB (OS 스레드) | 수 KB (Virtual Thread) | 수 KB (Virtual Thread) |
+| **컨텍스트 스위칭** | OS 레벨 (느림, 수십 μs) | OS 레벨 (느림, 수십 μs) | OS 레벨 (느림, 수십 μs) | JVM 레벨 (빠름, 수 μs) | JVM 레벨 (빠름, 수 μs) |
+| **Executor 개선** | 기본 `ThreadPoolExecutor` | 기본 `ThreadPoolExecutor` | 기본 `ThreadPoolExecutor` | `newVirtualThreadPerTaskExecutor()` | `newVirtualThreadPerTaskExecutor()` |
+
+### GC
 
 | 구분 | Java 8 | Java 11 | Java 17 | Java 21 | Java 25 |
 | --- | --- | --- | --- | --- | --- |
@@ -33,6 +35,16 @@ Java 21은 2023년 9월 출시된 최신 LTS 버전으로, Virtual Thread, Patte
 | ZGC 상태 | ❌ 미지원 | Experimental | Production Ready | Generational ZGC (정식) | Generational ZGC (정식) |
 | ZGC 최대 힙 | ❌ 미지원 | 4TB (Linux) | 16TB | 16TB | 16TB |
 | ZGC 중단 시간 | ❌ 미지원 | < 10ms (목표) | < 10ms (목표) | < 1ms (Generational) | < 1ms (Generational) |
+
+| **GC** | **Pause 특성** | **힙 확장성** | **Throughput** | **사용 사례** |
+| --- | --- | --- | --- | --- |
+| G1 | Region 단위, 100-200ms | 중대형 | 높음 | 범용 |
+| Shenandoah | <10ms (예측 가능) | 초대형 (TB) | 약간 낮음 | 실시간/클라우드 |
+| ZGC | <1ms (colored pointers) | TB+ | 낮음 | 극저지연 |
+- G1: 예측 가능한 중간 수준의 pause 시간과 전체 처리량(throughput)의 균형을 목표로 설계된 GC입니다.
+힙을 고정 크기의 연속된 영역이 아닌 다수의 Region으로 분할하고, 가비지가 가장 많은 Region부터 수거(Garbage-First)함으로써 전체 힙을 한 번에 멈추는 Full GC를 최소화하는 구조를 가지고 있습니다.
+- Shenandoah GC: 힙 크기와 관계없이 예측 가능한 짧은 STW(Stop-The-World) pause 시간을 제공하는 것이 핵심 목표입니다. G1의 후속으로 큰 힙(수백 GB) 환경에서 G1의 긴 pause 문제를 해결하며, 대부분의 GC 작업을 동시에 수행합니다. JDK 15부터 안정화 되었고, JDK 25에서 Generational을 지원하면서 성능이 향상되었습니다.
+- ZGC: 힙 크기와 관계없이 초저지연(ultra-low latency) 을 유지하는 것이 핵심 목표인 GC입니다. 모든 GC 단계(마킹, 재배치, 참조 처리)를 애플리케이션 스레드와 동시에(concurrent) 수행하여 STW(Stop-The-World) pause 시간을 일반적으로 10ms 이하, Generational ZGC 기준으로는 1ms 이하 로 제한하는 것을 목표로 설계되었습니다. JDK 21에서 Generational을 지원하면서 성능이 향상되었습니다.
 
 ## 선택 이유
 
@@ -210,6 +222,14 @@ fun String.isPalindrome(): Boolean {
 ```
 
 Java는 Stream API 중심, 클래스 기반으로 구현되는데, Kotlin은 함수가 일급 객체로 취급되어 함수형 프로그래밍이 가능하고 확장 함수와 클래스 없이 최상위에 함수를 선언할 수 있습니다.
+
+함수형 프로그래밍은 다음과 같은 개념을 중요하게 생각합니다.
+
+- 참조 투명성: 외부의 값에 영향받지 않으며 동일한 입력에 항상 동일한 결과를 반환하는 성질입니다.
+- 불변성: 변수의 값을 한 번 설정한 후에는 변경할 수 없다는 개념입니다. 자바에서는 final 키워드, 코틀린에서는 val 키워드로 불변성을 구현할 수 있습니다.
+- 순수 함수: 함수의 결과가 오직 입력에만 의존하고, 함수 호출이 부작용(side effect)을 일으키지 않는 함수를 의미합니다.
+
+이러한 개념들을 잘 지키면서 코드를 작성하면 코드의 안정성, 테스트 용이성, 병렬 처리 용이성 등의 장점을 얻을 수 있습니다.
 
 ### 3. 생성자
 
@@ -808,7 +828,7 @@ Message Queue는 Queue라는 선입선출(First In First Out) 자료구조를 �
 
 ## Message Queue 비교
 
-다모 서비스는 음식점 데이터 수집 파이프라인 구축에 Message Queue를 고려하고 있습니다. 그래서 대표적인 Message Queue 3가지를 비교해보았습니다.
+다모 서비스는 대용량 음식점 데이터 수집 파이프라인 구축 시 서비스 간 결합도를 낮추기 위해 Message Queue를 고려하고 있습니다. 그래서 대표적인 Message Queue 3가지를 비교해보았습니다.
 
 | 항목 | RabbitMQ | Redis Stream | Kafka |
 | --- | --- | --- | --- |
@@ -821,7 +841,10 @@ Message Queue는 Queue라는 선입선출(First In First Out) 자료구조를 �
 | 확장성 | 수직 확장 중심, 클러스터링 가능하나 제한적 | Redis Cluster로 수평 확장 가능하나 Stream 샤딩 수동 관리 | 뛰어난 수평 확장 (파티션 추가) |
 | 사용 사례 | 작업 큐, 비동기 작업 처리, RPC 패턴, 라우팅이 복잡한 메시징 | 실시간 이벤트 처리, 경량 스트리밍, fan-out, 알림 | 대규모 이벤트 스트리밍, 로그 수집, 데이터 파이프라인, CDC |
 
-서비스 권역을 넓히게 된다면 더 많은 음식점 데이터 수집이 생길 것으로 예상 됩니다. 그래서 Partition을 추가하여 간편하게 수평 확장을 할 수 있고, 디스크 기반 로그 저장으로 유실 걱정 없는 Kafka를 사용하는 것으로 결정했습니다.
+서비스 권역을 넓히게 된다면 더 많은 음식점 데이터 수집이 생길 것으로 예상 됩니다. 그래서 Partition을 추가하여 간편한 수평 확장, 다운스트림 추가에 유연한 확장성, 디스크 기반 로그 저장으로 유실 걱정 없는 Kafka를 사용하는 것으로 결정했습니다. RabbitMQ와 Redis Stream은 다음과 같은 이유로 선정하지 않았습니다.
+
+- RabbitMQ: 다운스트림 확장 시 fan-out은 여러 큐/바인딩/재처리 정책이 얽히며 운영 복잡도 향상
+- Redis Stream: backlog가 길어질수록 retention/메모리 설계 부담이 커짐
 
 ## 선정 이유
 
@@ -858,3 +881,7 @@ Message Queue는 Queue라는 선입선출(First In First Out) 자료구조를 �
 ```
 
 두 서비스 사이에 Kafka를 두어서 음식점 데이터를 수집할 때마다 이벤트를 발행하여 Kafka에 저장하고 즉시 다음 작업을 수행합니다. 이후 크롤링 서비스에서는 자신의 처리량에 맞게 비동기적으로 이벤트를 소비하여 작업을 수행할 수 있습니다. 이렇게 되면 장애 발생과 장애 전파의 위험이 줄어들고, 일시적인 지연이나 장애가 발생해도 Kafka에서 안전하게 보관하기 때문에 안정적으로 데이터를 수집할 수 있습니다.
+
+### 3. Consumer Group으로 인한 확장성
+
+다모는 음식점 데이터 수집 이후 해당 API로 부터 제공받지 못하는 메뉴, 리뷰, 예약 가능 날짜에 대한 추가 정보를 크롤링을 통해 수집할 예정입니다. 이 때 Kafka는 Comsumer Group이 각자의 offset을 가지며 하나의 음식점 데이터 수집 이벤트를 소비할 수 있기 때문에 다운스트림 작업이 추가될 경우 유연하게 확장할 수 있습니다.
