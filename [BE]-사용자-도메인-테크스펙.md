@@ -1,1 +1,656 @@
-.
+# 도메인 테크스펙 - 사용자
+
+# **배경 (Background)**
+
+## 프로젝트 목표
+
+사용자가 소셜 로그인을 통해 간편하게 유입 할 수 있도록 하여 서비스 이용의 문턱을 낮추고, 보안에 빈틈이 없는 안전한 인증/인가 사용자 시스템을 설계합니다. 또, AI 식당 추천에 기반이 되는 사용자 특성 정보를 수집합니다.
+
+## 문제 정의
+
+- 로그인과 회원가입 과정이 복잡하면 사용자 유입이 어려워질 수 있습니다.
+- 정확도 높은 AI 식당 추천을 위해서 사용자 특성(알레르기, 선호 음식, 선호 식재료)을 수집해야합니다.
+
+# **목표가 아닌 것 (Non-goals)**
+
+- Admin과 관련한 관리자 기능은 구현하지 않습니다.
+- OAuth 2를 통한 소셜 로그인은 카카오 로그인만 구현하고 다른 소셜 로그인은 구현하지 않습니다.
+- 탈퇴한 회원은 soft delete 방식으로 처리하고, 영구 삭제를 위한 배치 처리는 고려하지 않습니다.
+
+# **설계 및 기술 자료 (Architecture and Technical Documentation)**
+
+## 데이터베이스 스키마 (ERD)
+
+[ktb final 8](https://www.erdcloud.com/d/8sb4ZNQirN65NWAMK)
+
+### 1. 주요 테이블
+
+- `users` : 사용자 정보(사용자 ID, 닉네임, 이메일, 온보딩 단계, 성별, 연령대 등)
+- `allergy_categories` : 알레르기 카테고리(카테고리ID, 카테고리 이름)
+- `like_food_categories` : 선호 음식 카테고리(카테고리ID, 카테고리 이름)
+- `like_ingredient_categories` : 선호 식재료 카테고리(카테고리ID, 카테고리 이름)
+- `users_allergies` : 사용자 알레르기(사용자 알레르기 ID, 사용자 ID, 알레르기 카테고리 ID)
+- `users_like_foods` : 사용자 선호 음식(사용자 선호 음식 ID, 사용자 ID, 선호 음식 카테고리 ID)
+- `users_like_ingredient` : 사용자 선호 식재료(사용자 선호 식재료 ID, 사용자 ID, 선호 식재료 카테고리 ID)
+
+### 2. DDL
+
+```sql
+// users
+CREATE TABLE `users` (
+	`id`	bigint	NOT NULL	COMMENT 'snowflake 알고리즘으로 애플리케이션에서 키 생성',
+	`email`	varchar(100)	NOT NULL	COMMENT '회원가입 과정에서 수집한 사용자의 소셜 가입 계정 이메일 | 동일 계정으로 중복 가입 방지를 위한 UNIQUE 제약 조건 설정',
+	`password`	varchar(255)	NULL	DEFAULT NULL	COMMENT '알파벳 대, 소문자 사용, 8자 이상 20자 이하, 특수문자(~, !, @, #, &) 1개 이상 포함 SHA256 암호화| 현재는 소셜 로그인만 구현할 예정이지만 서비스 자체 로그인도 염려하여 nullable로 설정',
+	`nickname`	varchar(10)	NOT NULL	COMMENT '1자 이상 10자 이하, 공백 및 특수문자 금지 | 닉네임 중복 방지를 위한 UNIQUE 제약 조건 설정',
+	`gender`	varchar(10)	NOT NULL	COMMENT 'MALE. FEMALE enum으로 분류',
+	`age_group`	enum	NOT NULL	COMMENT '사용자 연령대 [20대(TWENTIES), 30대(THIRTIES), 40대(FORTIES), 50대 이상(FIFTIES_PLUS)]',
+	`is_push_notification_allowed`	tinyint(1)	NOT NULL	DEFAULT false	COMMENT '0(false), 1(true)',
+	`onboarding_step`	enum	NOT NULL	DEFAULT BASIC	COMMENT '사용자 온보딩 단계 [기본 정보 수집(BASIC), 개인 특성 수집(CHARACTERISTIC), 완료(DONE)]',
+	`fcm_token`	varchar(100)	NULL	DEFAULT NULL	COMMENT '사용자가 최초로 푸시 알림을 허용하는 시점에 FCM으로 부터 토큰을 발급받아 저장',
+	`is_push_notification_allowed`	tinyint(1)	NOT NULL	DEFAULT false	COMMENT '0(false), 1(true)',
+	`created_at`	timestamp	NOT NULL	COMMENT 'jpa auditing 설정',
+	`updated_at`	timestamp	NOT NULL	COMMENT 'jpa auditing 설정',
+	`withdraw_at`	timestamp	NULL	DEFAULT NULL	COMMENT '사용자 탈퇴 전까지 NULL',
+	`is_withdraw`	tinyint(1)	NOT NULL	COMMENT '0(false), 1(true) | true는 탈퇴 상태',
+	CONSTRAINT `PK_USERS` PRIMARY KEY (`id`)
+);
+
+// allergy_categories
+CREATE TABLE `allergy_categories` (
+	`id`	tinyint	NOT NULL	COMMENT 'AUTO_INCREMENT',
+	`category`	ENUM('LEGUMES', 'NUTS', 'SHELLFISH', 'FISH', 'GRAINS', 'MILK')	NOT NULL	COMMENT '콩류, 견과류, 갑각류, 생선, 곡류, 우유',
+	CONSTRAINT `PK_ALLERGY_CATEGORIES` PRIMARY KEY (`id`)
+);
+
+// like_food_categories
+CREATE TABLE `like_food_categories` (
+	`id`	tinyint	NOT NULL	COMMENT 'AUTO_INCREMENT',
+	`category`	ENUM('KOREAN', 'CHINESE', 'JAPANESE', 'WESTERN', 'INTERNATIONAL')	NOT NULL	COMMENT '한식, 중식, 일식, 양식, 세계 음식'
+	CONSTRAINT `PK_DISLIKE_FOOD_CATEGORIES` PRIMARY KEY (`id`)
+);
+
+// like_ingredient_categories
+CREATE TABLE `like_ingredient_categories` (
+	`id`	tinyint	NOT NULL	COMMENT 'AUTO_INCREMENT',
+	`category`	ENUM('MEAT', 'POULTRY', 'SEAFOOD', 'VEGETABLE', 'GRAIN', 'DAIRY')	NOT NULL	COMMENT '육류, 가금류, 해산물, 채소, 곡물/면, 유제품'
+);
+
+// users_allergies
+CREATE TABLE `users_allergies` (
+	`id`	bigint	NOT NULL	COMMENT 'snowflake 알고리즘으로 애플리케이션에서 키 생성',
+	`users_id`	bigint	NOT NULL,
+	`allergy_categories_id`	tinyint	NOT NULL,
+	CONSTRAINT `PK_USERS_ALLERGIES` PRIMARY KEY (`id`),
+	CONSTRAINT `UK_USERS_ALLERGIES` UNIQUE (`users_id`, `allergy_categories_id`),
+	CONSTRAINT `FK_USERS_ALLERGIES_USERS` FOREIGN KEY (`users_id`) REFERENCES `users` (`id`),
+	CONSTRAINT `FK_USERS_ALLERGIES_CATEGORIES` FOREIGN KEY (`allergy_categories_id`) REFERENCES `allergy_categories` (`id`)
+);
+
+// users_like_foods
+CREATE TABLE `users_like_foods` (
+	`id`	bigint	NOT NULL	COMMENT 'snowflake 알고리즘으로 애플리케이션에서 키 생성',
+	`users_id`	bigint	NOT NULL,
+	`like_food_categories_id`	tinyint	NOT NULL,
+	CONSTRAINT `PK_USERS_LIKE_FOODS` PRIMARY KEY (`id`),
+	CONSTRAINT `UK_USERS_LIKE_FOODS` UNIQUE (`users_id`, `like_food_categories_id`),
+	CONSTRAINT `FK_USERS_LIKE_FOODS_USERS` FOREIGN KEY (`users_id`) REFERENCES `users` (`id`),
+	CONSTRAINT `FK_USERS_LIKE_FOODS_CATEGORIES` FOREIGN KEY (`like_food_categories_id`) REFERENCES `like_food_categories` (`id`)
+);
+
+// users_like_ingredient
+CREATE TABLE `users_ingredient_foods` (
+	`id`	bigint	NOT NULL	COMMENT 'snowflake 알고리즘으로 애플리케이션에서 키 생성',
+	`users_id`	bigint	NOT NULL,
+	`like_ingredient_categories_id`	tinyint	NOT NULL,
+	CONSTRAINT `PK_USERS_INGREDIENT_FOODS` PRIMARY KEY (`id`),
+	CONSTRAINT `UK_USERS_INGREDIENT_FOODS` UNIQUE (`users_id`, `like_ingredient_categories_id`),
+	CONSTRAINT `FK_USERS_INGREDIENT_FOODS_USERS` FOREIGN KEY (`users_id`) REFERENCES `users` (`id`),
+	CONSTRAINT `FK_USERS_INGREDIENT_FOODS_CATEGORIES` FOREIGN KEY (`like_ingredient_categories_id`) REFERENCES `like_ingredient_categories` (`id`)
+);
+```
+
+```mermaid
+sequenceDiagram
+      participant Client as 🖥️ Client<br/>(JavaScript)
+      participant Cookie as 🍪 HttpOnly<br/>Cookie
+      participant Next as ⚡ Next.js<br/>Server
+      participant Spring as 🍃 Spring Boot
+
+      Note over Client,Spring: 1️⃣ 로그인
+      Client->>Next: POST /api/auth/login<br/>{email, password}
+      Next->>Spring: POST /auth/login
+      Spring-->>Next: {accessToken, refreshToken}
+      Next-->>Cookie: Set-Cookie: httpOnly, Secure
+      Next-->>Client: {success: true}<br/>⚠️ 토큰 본문에 미포함
+
+      Note over Client,Spring: 2️⃣ 인증된 API 요청
+      Client->>Next: GET /api/user/profile<br/>credentials: 'include'
+      Cookie-->>Next: 🍪 자동 전송
+      Next->>Next: 쿠키에서 토큰 추출
+      Next->>Spring: GET /api/user/profile<br/>Authorization: Bearer {token}
+      Spring-->>Next: {user data}
+      Next-->>Client: {user data}
+
+      Note over Client,Spring: 3️⃣ 토큰 자동 갱신 (Middleware)
+      Client->>Next: GET /dashboard
+      Cookie-->>Next: 🍪 만료된 accessToken
+      Next->>Next: ⏰ 토큰 만료 감지
+      Next->>Spring: POST /auth/refresh<br/>{refreshToken}
+      Spring-->>Next: {newAccessToken}
+      Next-->>Cookie: Set-Cookie: 새 accessToken
+      Next-->>Client: 페이지 렌더링
+
+      Note over Client,Cookie: ❌ 클라이언트에서 토큰 접근 시도
+      Client->>Cookie: document.cookie
+      Cookie-->>Client: ❌ undefined (접근 불가)
+```
+
+## API 명세
+
+[Google sheets API 명세](https://docs.google.com/spreadsheets/d/1kSJhraDg7dMm2qOmhys6x7OkUiIncwSPR0cxtFuS9oA/edit?gid=1878554884#gid=1878554884)
+
+### 카카오 로그인(or 회원가입)
+
+- 요청: `POST /api/v1/users/oauth`
+- 권한: 모든 사용자
+- 요청 바디
+    
+    ```json
+    {
+      "code": "oauth_authorize_token"
+    }
+    ```
+    
+- 구현 상세
+    - 클라이언트가 카카오 로그인을 수행하고 얻은 카카오 인가 토큰을 요청 바디에 담아서 요청합니다.
+    - 이후  `GET https://kapi.kakao.com/oauth/token` 경로로 요청 바디 `code` 에 클라이언트에서 받은 인가 코드 첨부하여 요청하면 카카오 access token을 발급 받을 수 있습니다.
+        
+        
+        | 이름 | 타입 | 설명 | 필수 |
+        | --- | --- | --- | --- |
+        | grant_type | `String` | `authorization_code`로 고정 | O |
+        | client_id | `String` | 앱 REST API 키 | O |
+        | redirect_uri | `String` | 인가 코드가 전달된 [리다이렉트 URI](https://developers.kakao.com/docs/latest/ko/app-setting/app#redirect-uri) | O |
+        | code | `String` | 인가 코드 요청으로 얻은 인가 코드 | O |
+        | client_secret | `String` | 토큰 발급 시, 보안을 강화하기 위해 추가  | X |
+    - 카카오 access token으로 `GET https://kapi.kakao.com/v2/user/me` 경로로 요청 시 Authorization 헤더에 Bearer ${access token}을 첨부하여 요청하면 카카오 사용자 정보를 얻을 수 있습니다.
+    - 카카오에서 조회한 사용자 정보(카카오ID, 이메일) 중 이메일로 가입된 사용자 인지 확인합니다.
+        - 신규 사용자: 사용자 정보(카카오ID, 이메일)를 `User` 엔티티로 만들어 저장
+        - 기존 사용자: 서비스 내에서 사용하는 JWT 발급 단계로 이동
+    - 서비스 내에서 사용하는 access token(15분)과 refresh token(30일)을 발급합니다.
+    - access token은 응답 바디에 첨부하고, refresh token은 ttl을 30일로 지정하여 Redis에 저장하고, 쿠키에도 첨부합니다.
+
+### 로그아웃
+
+- 요청: `DELETE /api/v1/users/me/tokens`
+- 권한: 로그인 한 사용자
+- 구현 상세
+
+### Access Token 재발급
+
+- 요청: `POST /api/v1/users/me/tokens`
+- 권한: 로그인 한 사용자
+- 구현 상세
+
+### 사용자 기본 정보 수집
+
+- 요청: `PATCH /api/v1/users/me/basic`
+- 권한: 로그인 한 사용자
+- 요청 바디
+    
+    ```json
+    {
+      "nickname": "맛집탐험가",
+      "gender": "MALE",
+      "ageGroup": "TWENTIES"
+    }
+    ```
+    
+- 구현 상세
+    - `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
+        - 닉네임: 공백이나 특수문자 금지, 1자 이상 10자 이하까지 가능
+    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `userId` 를 얻어옵니다.
+    - 클라이언트에서 받은 닉네임의 중복 검사를 수행하고, 중복 발생 시 `CustomException(ErrorCode.DUPLICATE_NICKNAME)` 예외가 발생합니다.
+    - `userId` 로 `users` 테이블에 저장된 사용자 정보를 조회하고, 더티 체킹을 활용해서 클라이언트로 받은 사용자 기본 정보를 수정합니다.
+- 응답
+    - `204 NO CONDENT`
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+          "httpStatus": "BAD REQUEST",
+          "data": null,
+          "errorMessage": "닉네임은 1자 이상, 10자 이하까지 가능합니다."
+        }
+        ```
+        
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+          "httpStatus": "BAD REQUEST",
+          "data": null,
+          "errorMessage": "닉네임에 공백이나 특수문자를 포함할 수 없습니다.."
+        }
+        ```
+        
+    - `409 CONFLICT`
+        
+        ```json
+        {
+          "httpStatus": "CONFLICT",
+          "data": null,
+          "errorMessage": "이미 사용중인 닉네임입니다."
+        }
+        ```
+        
+
+### 사용자 개인 특성 수집
+
+- 요청: `POST /api/v1/users/me/characteristics`
+- 권한: 로그인 한 사용자
+- 요청 바디
+    
+    ```json
+    {
+      "allergieIds": [1, 4, 6],
+      "likeFoodIds": [3, 8],
+      "likeIngredientIds": [2]
+      "otherCharacteristics": "매운 음식을 좋아합니다."
+    }
+    ```
+    
+- 상세 구현
+    - `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
+        - `otherCharacteristics` : 최대 100자 까지 작성 가능
+    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    - allergyIds 배열을 순회하며 `new UserAllergy(snowflake.nextId(), userId, allergyId)` 엔티티 생성 후 `List<UserAllergy> userAllergies` 에 추가하고, `saveAll(userAllergies)` 로 저장합니다.
+    - likeFoodIds 배열을 순회하며 `new UserLikeFood(snowflake.nextId(), userId, liekFoodId)` 엔티티 생성 후 `List<UserLikeFood> userLikeFoods` 에 추가하고, `saveAll(userLikeFoods)` 로 저장합니다.
+    - likeIngredientIds 배열을 순회하며 `new UserLikeIngredient(snowflake.nextId(), userId, likeIngredientId)` 엔티티 생성 후 `List<UserLikeIngredient> userIngredients` 에 추가하고, `saveAll(userIngredients)` 로 저장합니다.
+    - otherCharacteristics는 `findById(userId)` 로 User 엔티티 조회 후  `user.changeOtherCharacteristics(otherCharacteristics)` 수행하여 더티 체킹으로 추가 특성 정보를 반영합니다.
+- **응답**
+    - `201 CREATED`
+        
+        ```json
+        {
+        	"httpStatus":"CREATED",
+        	"data":null,
+        	"errorMessage":null
+        }
+        ```
+        
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+        	"httpStatus":"BAD_REQUEST",
+        	"data":null,
+        	"errorMessage":"추가 특성 정보는 최대 100자 까지 작성 가능합니다."
+        }
+        ```
+        
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+        	"httpStatus":"BAD_REQUEST",
+        	"data":null,
+        	"errorMessage":"잘못된 카테고리입니다."
+        }
+        ```
+        
+    - `404 NOT FOUND`
+        
+        ```json
+        {
+          "httpStatus": "NOT_FOUND",
+          "data": null,
+          "errorMessage": "존재하지 않는 사용자입니다."
+        }
+        ```
+        
+    - `409 CONFLICT`
+        
+        ```json
+        {
+        	"httpStatus":"CONFLICT",
+        	"data":null,
+        	"errorMessage":"알레르기 카테고리가 중복 선택 되었습니다."
+        }
+        ```
+        
+    - `409 CONFLICT`
+        
+        ```json
+        {
+        	"httpStatus":"CONFLICT",
+        	"data":null,
+        	"errorMessage":"비선호 음식 카테고리가 중복 선택 되었습니다."
+        }
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+        	"httpStatus":"INTERNAL_SERVER_ERROR",
+        	"data":null,
+        	"errorMessage":"예상치 못한 서버 오류입니다."
+        }
+        ```
+        
+
+### 사용자 프로필 조회
+
+- 요청: `GET /api/v1/users/me/profile`
+- 권한: 로그인 한 사용자
+- 상세 구현
+    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    - `userService.getUserProfile(authUser.getUserId())` 을 호출합니다.
+    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    - `UserAllergy` , `UserLikeIngredient` , `UserLikeFood` 와 `AllergyCategory`, `LikeIngredientCategory` , `LikeFoodCategory` 를 JOIN하는 `findByUserIdWithCategory(userId)` 메서드를 호출하여 사용자가 선택한 카테고리를 조회합니다.
+    - `userId` , `user.getNickname()` 과 위에서 조회한 사용자가 선택한 알레르기, 선호 음식, 선호 식재로 카테고리를 `UserProfileResponse` 를 생성하여 반환합니다.
+- **응답**
+    - `200 OK`
+        
+        ```json
+        {
+          "httpStatus": "OK",
+          "data": {
+            "userId": 1,
+            "nickname": "맛집탐험가",
+            "allergies": [
+              { "id": 1, "category": "새우" },
+              { "id": 2, "category": "굴" }
+            ],
+            "likeFoods": [
+              { "id": 2, "category": "중식" },
+              { "id": 3, "category": "일식" }
+            ],
+            "likeIngredients": [
+              { "id": 5, "category": "곡물/면" },
+              { "id": 6, "category": "유제품" }
+            ]
+          },
+          "errorMessage": null
+        }
+        ```
+        
+    - `404 NOT FOUND`
+        
+        ```json
+        {
+        	"httpStatus":"NOT_FOUND",
+        	"data":null,
+        	"errorMessage":"존재하지 않는 사용자입니다."
+        }
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+        	"httpStatus":"INTERNAL_SERVER_ERROR",
+        	"data":null,
+        	"errorMessage":"예상치 못한 서버 오류입니다."
+        }
+        ```
+        
+
+### 사용자 프로필 수정
+
+- 요청: `PATCH /api/v1/users/me/profile`
+- 권한: 로그인 한 사용자
+- 요청 바디
+    
+    ```json
+    {
+      "nickname": "맛집탐험가",
+      "gender": "MALE",
+      "ageGroup": "TWENTIES",
+      "allergies": [1, 5],
+      "likeFoods": [2],
+      "likeIngredients": [4, 6], 
+      "otherCharacteristics": "매운 음식을 좋아합니다."
+    }
+    ```
+    
+- 상세 구현
+    - `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
+        - `nickname` : 공백이나 특수문자 금지, 1자 이상 10자 이하까지 가능
+        - `otherCharacteristics` : 최대 100자 까지 작성 가능
+    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    - `userService.updateUserProfile` 을 호출합니다.
+    - 닉네임 중복 검사를 수행하고, 중복 발생 시 `CustomException(ErrorCode.DUPLICATE_NICKNAME)` 예외가 발생합니다.
+    - `findAllCategoryIdsByUserId(userId)` 로 사용자가 선택한 `UserAllergy`, `UserLikeFood`, `UserLikeIngredient` 에 대한 카테고리ID를 `Set` 으로 조회합니다.
+    - 위에서 조회한 사용자 카테고리ID 집합과  사용자가 새롭게 선택한 `allergies` , `likeFoods` , `likeIngredients` 에 ID를 바탕으로 `기존 - 새로운 = 삭제 대상` , `새로운 - 기존 = 추가 대상` 공식을 적용하여 카테고리 삭제와 추가를 진행합니다.
+    - 정상적으로 수행되면 클라이언트에 `NO CONTENT`를 반환하여 성공을 알려줍니다.
+- **응답**
+    - `204 NO CONTENT`
+        
+        ```json
+        {
+          "httpStatus": "NO_CONTENT",
+          "data": null,
+          "errorMessage": null
+        }
+        ```
+        
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+          "httpStatus": "BAD_REQUEST",
+          "data": null,
+          "errorMessage": "선호음식은 필수 입력 사항입니다."
+        }
+        ```
+        
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+          "httpStatus": "BAD_REQUEST",
+          "data": null,
+          "errorMessage": "선호식재료는 필수 입력 사항입니다."
+        }
+        ```
+        
+    - `404 NOT FOUND`
+        
+        ```json
+        {
+          "httpStatus": "NOT_FOUND",
+          "data": null,
+          "errorMessage": "존재하지 않는 사용자입니다."
+        }
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+          "httpStatus": "INTERNAL_SERVER_ERROR",
+          "data": null,
+          "errorMessage": "예상치 못한 서버 오류입니다."
+        }
+        ```
+        
+
+### 사용자 기본 정보 조회
+
+- 요청: `GET /api/v1/users/me/basic`
+- 권한: 로그인 한 사용자
+- 상세 구현
+    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    - `userService.getUserBasic(authUser.getUserId())` 을 호출합니다.
+    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    - User 엔티티에서 `userId` , `nickname` , `gender` , `ageGroup` 를 `UserBasicResponse` 로 반환합니다.
+- **응답**
+    - `200 OK`
+        
+        ```json
+        {
+          "httpStatus": "OK",
+          "data": {
+            "userId": 1,
+            "nickname": "맛집탐험가",
+            "gender": "FEMALE",
+            "ageGroup": "THIRTIES"
+          },
+          "errorMessage": null
+        }
+        ```
+        
+    - `404 NOT FOUND`
+        
+        ```json
+        {
+          "httpStatus": "NOT_FOUND",
+          "data": null,
+          "errorMessage": "존재하지 않는 사용자입니다."
+        }
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+          "httpStatus": "INTERNAL_SERVER_ERROR",
+          "data": null,
+          "errorMessage": "예상치 못한 서버 오류입니다."
+        }
+        ```
+        
+
+### 푸시 알림 on, off 설정
+
+- 요청: `PATCH /api/v1/users/me/push-notification`
+- 권한: 로그인 한 사용자
+- 요청 바디
+    
+    ```json
+    {
+      "allowed": true
+    }
+    ```
+    
+- 구현 상세
+    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    - `userService.togglePushNotification(authUser.getUserId())` 를 호출합니다.
+    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    - `user.togglePushNotification(alloewd)` 를 수행하고, 더티체킹을 통해 변경 내용을 반영합니다.
+- **응답**
+    - `200 OK`
+        
+        ```json
+        {
+          "httpStatus": "OK",
+          "data": {
+            "allowed": true
+          },
+          "errorMessage": null
+        }
+        
+        ```
+        
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+          "httpStatus": "BAD_REQUEST",
+          "data": null,
+          "errorMessage": "allowed 값은 true 또는 false만 가능합니다."
+        }
+        
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+          "httpStatus": "INTERNAL_SERVER_ERROR",
+          "data": null,
+          "errorMessage": "예상치 못한 서버 오류입니다."
+        }
+        ```
+        
+
+### 회원 탈퇴
+
+- 요청: `DELETE /api/v1/users/me`
+- 권한: 로그인 한 사용자
+- 상세 구현
+    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    - `userService.withdraw(authUser.getUserId())` 를 호출합니다.
+    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    - soft delete를 위해 `user.withdraw(true)` 를 수행하고, 더티체킹을 통해 변경 내용을 반영합니다.
+    - 토큰 정리
+- **응답**
+    - `204 NO CONTENT`
+        
+        ```json
+        {
+          "httpStatus": "NO_CONTENT",
+          "data": null,
+          "errorMessage": null
+        }
+        
+        ```
+        
+    - `404 NOT FOUND`
+        
+        ```json
+        {
+          "httpStatus": "NOT_FOUND",
+          "data": null,
+          "errorMessage": "존재하지 않는 사용자입니다."
+        }
+        
+        ```
+        
+    - `409 CONFLICT`
+        
+        ```json
+        {
+          "httpStatus": "CONFLICT",
+          "data": null,
+          "errorMessage": "이미 탈퇴한 사용자입니다."
+        }
+        
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+          "httpStatus": "INTERNAL_SERVER_ERROR",
+          "data": null,
+          "errorMessage": "예상치 못한 서버 오류입니다."
+        }
+        
+        ```
+        
+
+## **사용 기술**
+
+- Backend: Spring Boot / Java
+- Database: MySQL
+- Cache: Redis(refresh token 관리)
+
+# **이외 고려사항들 (Other Considerations) (Optional)**
+
+<aside>
+💡
+
+**🤔 이 섹션은 왜 필요한가요?**
+
+- 주요 설계 외에 추가적으로 고민했거나, 특별히 주의해야 할 점, 혹은 내린 결정의 배경 등을 기록합니다.
+- 성능, 보안, 확장성, 장애 대응 등 다양한 측면에서의 고려사항을 담을 수 있습니다.
+</aside>
+
+# **함께 논의하고 싶은 내용 (Open Questions) (Optional)**
+
+## 인증 관련 고민
+
+### Access Token 저장 위치
