@@ -69,6 +69,14 @@ flowchart TD
    
 ```
 # 모델 선정
+
+## 스펙 구성
+- GPU: NVIDIA L4 1개
+- VRAM: 24GB (32GB 아님)
+- 머신 타입: g2-standard-8
+- vCPU: 8개
+- 메모리: 32GB (시스템 RAM)
+
 ## 테스트 데이터셋 전략 (Test Dataset Strategy)
 단순한 암기가 아닌 모델의 진정한 이해력을 검증하기 위해, **5가지 전략적 카테고리로 구성된 20개의 시나리오**를 설계했습니다.
 
