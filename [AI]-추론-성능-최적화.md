@@ -136,6 +136,3 @@ Confusion Matrix(FN) | 2 | 0 | 0
 비영수증(예측) | 31 | 27 | 36
 평균 추론 시간 | 49ms | 70ms | 131ms
 
-
-<!-- notionvc: c0765965-b4ac-4267-aca9-98327c7e95c1 -->
-
