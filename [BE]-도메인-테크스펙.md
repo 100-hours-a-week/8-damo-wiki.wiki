@@ -1,1 +1,2 @@
-- [사용자 도메인 테크스펙](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BBE%5D-%EC%82%AC%EC%9A%A9%EC%9E%90-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC%EC%8A%A4%ED%8E%99)
+- [👤 사용자 도메인](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BBE%5D-%EC%82%AC%EC%9A%A9%EC%9E%90-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC%EC%8A%A4%ED%8E%99)
+- [🍽️ 회식 도메인](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%ED%9A%8C%EC%8B%9D-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC%EC%8A%A4%ED%8E%99)
