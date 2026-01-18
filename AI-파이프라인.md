@@ -104,9 +104,10 @@ extra_text_parsing | 추가 텍스트 분석력 | 정형 데이터 외에 "조�
 
 ## 로컬 모델 vs api 비용 비교
 <img width="584" height="432" alt="image" src="https://github.com/user-attachments/assets/ed384c99-27c6-4304-872d-d176ccf581c0" />
+
 월 평균 약 47000건의 호출보다 많다면 3B 로컬 모델, 80000건 이상의 호출이 예상되면 7B 로컬 모델을 사용할 때 비용적으로 유리하다.
 
-종합적인 점수로 skt의 A.X 모델을 선정하게 되었습니다.
+페르소나 생성에서 GPT-4o와 가장 유사한 성능을 보인 모델인 skt/A.X-4.0-Light로 선정하게 되었습니다.
 
 
 
