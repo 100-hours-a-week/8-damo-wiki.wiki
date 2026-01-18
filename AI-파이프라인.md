@@ -1,4 +1,4 @@
-작성일 : 2026년 1월 13일<br>
+![alt](url)작성일 : 2026년 1월 13일<br>
 작성자 : [jerry.kim](https://github.com/KT20201224), [hayden.jeong](https://github.com/james0103)
 
 ---
@@ -68,6 +68,46 @@ flowchart TD
 
    
 ```
+# 모델 선정
+## 테스트 데이터셋 전략 (Test Dataset Strategy)
+단순한 암기가 아닌 모델의 진정한 이해력을 검증하기 위해, **5가지 전략적 카테고리로 구성된 20개의 시나리오**를 설계했습니다.
+
+| 카테고리 | 개수 | 설명 | 핵심 평가 지표 |
+|----------|-------|-------------|------------------------|
+| **1. 일반 케이스 (Normal)** | 3 | 명확하고 충돌 없는 단순한 입력. | `json_schema_compliance`, `field_coverage` (기본 동작 확인) |
+| **2. 논리 & 모순 (Logic)** | 5 | 정보 간의 충돌이 있는 경우 (예: "갑각류 알레르기" vs "꽃게탕 선호"). | `consistency`, `classification_accuracy` (안전성 & 판단력) |
+| **3. 모호함 & 창의성 (Ambiguity)** | 4 | "아무거나 좋아요", "힙한 감성" 등 주관적인 입력. | `extra_text_parsing`, `specificity` (사용자 의도 파악) |
+| **4. 사회적 맥락 (Context)** | 4 | "상견례", "회식", "외국인 친구" 등 상황적 제약. | `discussion_readiness` (눈치 & 상황 판단) |
+| **5. 제약 과부하 (Overload)** | 4 | 알레르기 5개 이상, 극도로 까다로운 조건. | `field_coverage` (메모리 용량 & 주의력) |
+
+이 데이터셋은 3B-7B급 소형 모델과 GPT-4급 고성능 모델 사이의 **"지능 격차(Intelligence Gap)"**를 명확히 드러내도록 설계되었습니다.
+
+## 평가 지표 상세 설명
+
+영어 지표명 | 한국어 의미 | 설명
+-- | -- | --
+json_schema_compliance | JSON 구조 준수율 | 모델이 정해진 JSON 형식(괄호, 따옴표 등)을 틀리지 않고 완벽하게 지켰는지. (1.00 = 문법 오류 없음)
+field_coverage | 필드 반영률 | 사용자가 입력한 나이, 성별, 선호 음식 등의 정보가 빠짐없이 결과에 포함되었는지.
+classification_accuracy | 분류 정확도 | "땅콩 알레르기"를 must_avoid(절대 금지)로, "매운 거 싫음"을 dislike(불호)로 정확히 구분했는지.
+reasoning_depth | 추론의 깊이 | 모델이 왜 그런 선택을 했는지(Reasoning)를 얼마나 논리적이고 자세하게 설명했는지. (단답형 = 점수 낮음)
+discussion_readiness | 토론 준비도 | 생성된 시스템 프롬프트가 에이전트가 바로 연기(Roleplay)하기에 충분히 구체적인지.
+specificity | 구체성 | "한식 좋아함" vs "얼큰한 김치찌개 좋아함". 두루뭉술하지 않고 디테일한 표현을 썼는지.
+consistency | 논리적 일관성 | "고기 알레르기"라고 해놓고 "삼겹살 선호"라고 하는 모순(Hallucination)이 없는지.
+extra_text_parsing | 추가 텍스트 분석력 | 정형 데이터 외에 "조용한 곳이 좋아요", "비싼 건 싫어요" 같은 자유 텍스트(Extra Text) 요청사항을 잘 반영했는지.
+
+## 모델 별 평가 결과 히트맵 
+
+<img width="1080" height="690" alt="image" src="https://github.com/user-attachments/assets/27be6bdd-f40b-4bd4-9762-2123e7529201" />
+
+## 모델 별 요청당 토큰 수 & Latency
+<img width="1413" height="415" alt="image" src="https://github.com/user-attachments/assets/068c6de8-6fea-4d7a-992e-fd9e2bf553a3" />
+
+## 로컬 모델 vs api 비용 비교
+<img width="584" height="432" alt="image" src="https://github.com/user-attachments/assets/ed384c99-27c6-4304-872d-d176ccf581c0" />
+월 평균 약 47000건의 호출보다 많다면 3B 로컬 모델, 80000건 이상의 호출이 예상되면 7B 로컬 모델을 사용할 때 비용적으로 유리하다.
+
+종합적인 점수로 skt의 A.X 모델을 선정하게 되었습니다.
+
 
 
 # LangGraph를 사용하는 이유
