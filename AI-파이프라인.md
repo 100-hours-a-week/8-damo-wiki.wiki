@@ -1,4 +1,4 @@
-![alt](url)작성일 : 2026년 1월 13일<br>
+작성일 : 2026년 1월 13일<br>
 작성자 : [jerry.kim](https://github.com/KT20201224), [hayden.jeong](https://github.com/james0103)
 
 ---
