@@ -111,49 +111,70 @@ CREATE TABLE `users_ingredient_foods` (
 
 ```mermaid
 sequenceDiagram
-      participant Client as 🖥️ Browser
-      participant Next as ⚡ Next.js<br/>Middleware
-      participant Spring as 🍃 Spring Boot<br/>JwtAuthenticationFilter
-      participant Redis as 🔴 Redis
+    autonumber
+    actor U as User/Browser
+    participant N as Next.js Middleware
+    participant B as Backend API (Spring)
+    participant A as Auth Service (Spring)
+    participant R as Redis
 
-      %% ========== 로그인 ==========
-      Note over Client,Redis: 1️⃣ 로그인
-          Client->>Next: POST /api/auth/login {email, password}
-          Next->>Spring: POST /auth/login
-          Spring->>Spring: AccessToken 생성<br/>(userId, email, 15분)
-          Spring->>Redis: RefreshToken 저장<br/>key: userId → value: accessToken
-          Spring-->>Next: {accessToken}
-          Next-->>Client: Set-Cookie: accessToken<br/>(httpOnly, secure, sameSite)
+    %% =========================
+    %% Login
+    %% =========================
+   
+    note over U,R: 로그인
+    U->>N: POST /login (credentials)
+    N->>A: POST /api/v1/auth/login
+    A->>A: Access JWT 생성 (15m, userId/email/nickname)
+    A->>A: Refresh Token 생성 (14d, userId)
+    A->>R: SET refresh:token:{userId} = refreshToken (TTL=14d)
+    A-->>N: 200 OK + Set-Cookie(accessToken=Lax, refreshToken=Strict)
+    N-->>U: 200 OK (Set-Cookie 전달)
 
-      %% ========== 인증 ==========
-       Note over Client,Redis: 2️⃣ 요청 인증
-          Client->>Next: GET /dashboard<br/>Cookie: accessToken
-          Next->>Next: 쿠키에서 토큰 추출
-          Next->>Spring: Authorization: Bearer {accessToken}
-          Spring->>Spring: 토큰 검증 (Valid ✅)
-          Spring-->>Next: Response {data}
-          Next-->>Client: Response
 
-      %% ========== 재발급 ==========
-      Note over Client,Redis: 3️⃣ 토큰 만료 & 재발급
-          Client->>Next: GET /dashboard<br/>Cookie: 만료된 accessToken
-          Next->>Next: 쿠키에서 토큰 추출
-          Next->>Spring: Authorization: Bearer {expiredToken}
-          Spring->>Spring: 토큰 검증 (Expired ⏰)
-          Spring->>Spring: 만료 토큰에서 userId 추출
-          Spring->>Redis: GET refreshToken:{userId}
-          Redis-->>Spring: {storedAccessToken}
+    %% =========================
+    %% Normal API Request
+    %% =========================
 
-          alt ✅ 토큰 일치 (expiredToken == storedAccessToken)
-              Spring->>Spring: 새 AccessToken 발급
-              Spring->>Redis: UPDATE refreshToken:{userId}<br/>→ newAccessToken
-              Spring-->>Next: Header: X-New-Access-Token
-              Next-->>Client: Set-Cookie: newAccessToken<br/>+ Response
-          else ❌ 토큰 불일치 (탈취 의심)
-              Spring->>Redis: DELETE refreshToken:{userId}
-              Spring-->>Next: 401 Unauthorized
-              Next-->>Client: 로그아웃 & 로그인 페이지 이동
-          end
+    note over U,R: 요청 인증 (정상)
+    U->>N: GET/POST /some-api (Cookie: accessToken)
+    N->>N: Cookie에서 accessToken 추출
+    N->>B: 요청 전달 (Authorization: Bearer accessToken)
+    B->>B: JwtAuthenticationFilter 검증(jwtProvider.validate)
+    alt accessToken 유효
+        B-->>N: 200 OK (응답)
+        N-->>U: 200 OK
+    else accessToken 만료/무효
+        B-->>N: 401 Unauthorized
+        N-->>U: 401 Unauthorized (재발급 유도)
+    end
+
+    %% =========================
+    %% Reissue (Refresh)
+    %% =========================
+    note over U,R: 재발급 요청
+    U->>N: POST /reissue (Cookie: refreshToken)
+    N->>A: POST /api/v1/auth/reissue (Cookie 포함 전달)
+    A->>A: Cookie에서 refreshToken 추출
+    A->>A: refreshToken 만료 확인
+    alt refreshToken 만료
+        A-->>N: 401 Unauthorized (재로그인 필요)
+        N-->>U: 401 Unauthorized
+    else refreshToken 유효
+        A->>A: refreshToken에서 userId 파싱
+        A->>R: GET refresh:token:{userId}
+        alt Redis token != cookie token
+            A-->>N: 401 Unauthorized (재로그인 필요)
+            N-->>U: 401 Unauthorized
+        else Redis token == cookie token
+            A->>A: 새 Access JWT 생성 (15m)
+            A->>A: 새 Refresh Token 생성 (14d)
+            A->>R: SET refresh:token:{userId}=newRefresh (TTL=14d)
+            A-->>N: 200 OK + Set-Cookie(new access=Lax, new refresh=Strict)
+            N-->>U: 200 OK (Set-Cookie 전달)
+        end
+    end
+
 ```
 
 ## API 명세
