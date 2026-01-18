@@ -111,43 +111,79 @@ CREATE TABLE `users_ingredient_foods` (
 
 ```mermaid
 sequenceDiagram
-      participant Client as 🖥️ Client<br/>(JavaScript)
-      participant Cookie as 🍪 HttpOnly<br/>Cookie
-      participant Next as ⚡ Next.js<br/>Server
-      participant Spring as 🍃 Spring Boot
+      participant Client as 🖥️ Browser
+      participant Next as ⚡ Next.js<br/>Middleware
+      participant Spring as 🍃 Spring Boot<br/>JwtAuthenticationFilter
+      participant Redis as 🔴 Redis
 
-      Note over Client,Spring: 1️⃣ 로그인
-      Client->>Next: POST /api/auth/login<br/>{email, password}
-      Next->>Spring: POST /auth/login
-      Spring-->>Next: {accessToken, refreshToken}
-      Next-->>Cookie: Set-Cookie: httpOnly, Secure
-      Next-->>Client: {success: true}<br/>⚠️ 토큰 본문에 미포함
+      %% ========== 로그인 ==========
+      Note over Client,Redis: 1️⃣ 로그인
+          Client->>Next: POST /api/auth/login {email, password}
+          Next->>Spring: POST /auth/login
+          Spring->>Spring: AccessToken 생성<br/>(userId, email, 15분)
+          Spring->>Redis: RefreshToken 저장<br/>key: userId → value: accessToken
+          Spring-->>Next: {accessToken}
+          Next-->>Client: Set-Cookie: accessToken<br/>(httpOnly, secure, sameSite)
 
-      Note over Client,Spring: 2️⃣ 인증된 API 요청
-      Client->>Next: GET /api/user/profile<br/>credentials: 'include'
-      Cookie-->>Next: 🍪 자동 전송
-      Next->>Next: 쿠키에서 토큰 추출
-      Next->>Spring: GET /api/user/profile<br/>Authorization: Bearer {token}
-      Spring-->>Next: {user data}
-      Next-->>Client: {user data}
+      %% ========== 인증 ==========
+       Note over Client,Redis: 2️⃣ 요청 인증
+          Client->>Next: GET /dashboard<br/>Cookie: accessToken
+          Next->>Next: 쿠키에서 토큰 추출
+          Next->>Spring: Authorization: Bearer {accessToken}
+          Spring->>Spring: 토큰 검증 (Valid ✅)
+          Spring-->>Next: Response {data}
+          Next-->>Client: Response
 
-      Note over Client,Spring: 3️⃣ 토큰 자동 갱신 (Middleware)
-      Client->>Next: GET /dashboard
-      Cookie-->>Next: 🍪 만료된 accessToken
-      Next->>Next: ⏰ 토큰 만료 감지
-      Next->>Spring: POST /auth/refresh<br/>{refreshToken}
-      Spring-->>Next: {newAccessToken}
-      Next-->>Cookie: Set-Cookie: 새 accessToken
-      Next-->>Client: 페이지 렌더링
+      %% ========== 재발급 ==========
+      Note over Client,Redis: 3️⃣ 토큰 만료 & 재발급
+          Client->>Next: GET /dashboard<br/>Cookie: 만료된 accessToken
+          Next->>Next: 쿠키에서 토큰 추출
+          Next->>Spring: Authorization: Bearer {expiredToken}
+          Spring->>Spring: 토큰 검증 (Expired ⏰)
+          Spring->>Spring: 만료 토큰에서 userId 추출
+          Spring->>Redis: GET refreshToken:{userId}
+          Redis-->>Spring: {storedAccessToken}
 
-      Note over Client,Cookie: ❌ 클라이언트에서 토큰 접근 시도
-      Client->>Cookie: document.cookie
-      Cookie-->>Client: ❌ undefined (접근 불가)
+          alt ✅ 토큰 일치 (expiredToken == storedAccessToken)
+              Spring->>Spring: 새 AccessToken 발급
+              Spring->>Redis: UPDATE refreshToken:{userId}<br/>→ newAccessToken
+              Spring-->>Next: Header: X-New-Access-Token
+              Next-->>Client: Set-Cookie: newAccessToken<br/>+ Response
+          else ❌ 토큰 불일치 (탈취 의심)
+              Spring->>Redis: DELETE refreshToken:{userId}
+              Spring-->>Next: 401 Unauthorized
+              Next-->>Client: 로그아웃 & 로그인 페이지 이동
+          end
 ```
 
 ## API 명세
 
-[Google sheets API 명세](https://docs.google.com/spreadsheets/d/1kSJhraDg7dMm2qOmhys6x7OkUiIncwSPR0cxtFuS9oA/edit?gid=1878554884#gid=1878554884)
+- API 구글 시트 링크: [Google sheets API 명세](https://docs.google.com/spreadsheets/d/1kSJhraDg7dMm2qOmhys6x7OkUiIncwSPR0cxtFuS9oA/edit?gid=1878554884#gid=1878554884)
+- 공통 응답 포맷
+    - 성공
+        
+        ```json
+        {
+          "httpStatus": // OK, CREATED, NO CONTENT,
+          "data": {
+        	  // 반환 데이터
+          },
+          "errorMessage": null
+        }
+        
+        ```
+        
+    - 예외
+        
+        ```json
+        {
+          "httpStatus": // 예외 상태 코드명,
+          "data": null,
+          "errorMessage": // 예외 설명 메시지
+        }
+        
+        ```
+        
 
 ### 카카오 로그인(or 회원가입)
 
@@ -162,8 +198,8 @@ sequenceDiagram
     ```
     
 - 구현 상세
-    - 클라이언트가 카카오 로그인을 수행하고 얻은 카카오 인가 토큰을 요청 바디에 담아서 요청합니다.
-    - 이후  `GET https://kapi.kakao.com/oauth/token` 경로로 요청 바디 `code` 에 클라이언트에서 받은 인가 코드 첨부하여 요청하면 카카오 access token을 발급 받을 수 있습니다.
+    1. 클라이언트가 카카오 로그인을 수행하고 얻은 카카오 인가 토큰을 요청 바디에 담아서 요청합니다.
+    2. 이후  `GET https://kapi.kakao.com/oauth/token` 경로로 요청 바디 `code` 에 클라이언트에서 받은 인가 코드 첨부하여 요청하면 카카오 access token을 발급 받을 수 있습니다.
         
         
         | 이름 | 타입 | 설명 | 필수 |
@@ -173,24 +209,161 @@ sequenceDiagram
         | redirect_uri | `String` | 인가 코드가 전달된 [리다이렉트 URI](https://developers.kakao.com/docs/latest/ko/app-setting/app#redirect-uri) | O |
         | code | `String` | 인가 코드 요청으로 얻은 인가 코드 | O |
         | client_secret | `String` | 토큰 발급 시, 보안을 강화하기 위해 추가  | X |
-    - 카카오 access token으로 `GET https://kapi.kakao.com/v2/user/me` 경로로 요청 시 Authorization 헤더에 Bearer ${access token}을 첨부하여 요청하면 카카오 사용자 정보를 얻을 수 있습니다.
-    - 카카오에서 조회한 사용자 정보(카카오ID, 이메일) 중 이메일로 가입된 사용자 인지 확인합니다.
+    3. 카카오 access token으로 `GET https://kapi.kakao.com/v2/user/me` 경로로 요청 시 Authorization 헤더에 Bearer ${access token}을 첨부하여 요청하면 카카오 사용자 정보를 얻을 수 있습니다.
+    4. 카카오에서 조회한 사용자 정보(카카오ID, 이메일) 중 이메일로 가입된 사용자 인지 확인합니다.
         - 신규 사용자: 사용자 정보(카카오ID, 이메일)를 `User` 엔티티로 만들어 저장
         - 기존 사용자: 서비스 내에서 사용하는 JWT 발급 단계로 이동
-    - 서비스 내에서 사용하는 access token(15분)과 refresh token(30일)을 발급합니다.
-    - access token은 응답 바디에 첨부하고, refresh token은 ttl을 30일로 지정하여 Redis에 저장하고, 쿠키에도 첨부합니다.
+    5. 서비스 내에서 사용하는 access token(15분)과 refresh token(30일)을 발급합니다.
+    6. access token은 쿠키(Http Only, Secure, Strict)에 유효기간을 15분으로 설정하고, refresh token은 ttl을 30일로 설정하여 RedisHash(userId, accessToken, expiredAt) 형태로 Redis에 저장합니다.
+    7. 기존, 신규 사용자인지에 따라서 응답 바디와 상태 코드가 다르게 반환됩니다.
+        - 신규 사용자: `201` 응답 반환
+        - 기존 사용자: `200` 응답 반환
+- **응답**
+    - `200 OK`
+        
+        ```json
+        {
+          "httpStatus": "OK",
+          "data": {
+            "userId": 1,
+            "onboardingStatus": "BASIC",
+            "accessToken": "eydfpwpld.."
+          },
+          "errorMessage": null
+        }
+        
+        ```
+        
+    - `201 CREATED`
+        
+        ```json
+        {
+          "httpStatus": "CREATED",
+          "data": {
+            "userId": 1,
+            "accessToken": "eydfpwpld.."
+          },
+          "errorMessage": null
+        }
+        
+        ```
+        
+    - `400 BAD REQUEST`
+        
+        ```json
+        {
+          "httpStatus": "BAD_REQUEST",
+          "data": null,
+          "errorMessage": "유효하지 않은 소셜 로그인 인가 코드입니다."
+        }
+        
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+          "httpStatus": "INTERNAL_SERVER_ERROR",
+          "data": null,
+          "errorMessage": "예상치 못한 서버 오류입니다."
+        }
+        
+        ```
+        
 
 ### 로그아웃
 
 - 요청: `DELETE /api/v1/users/me/tokens`
 - 권한: 로그인 한 사용자
 - 구현 상세
+    1. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    2. `authUser.getUserId()` 로 Redis에 저장된 refresh token(Redis Hash)을 삭제합니다.
+    3. 정상적으로 수행되면 클라이언트에 `204 NO CONTENT`를 반환하여 성공을 알려줍니다.
+- **응답**
+    - `204 NO CONTENT`
+        
+        ```json
+        {
+          "httpStatus": "NO_CONTENT",
+          "data": null,
+          "errorMessage": null
+        }
+        
+        ```
+        
+    - `401 UNAUTHORIZED`
+        
+        ```json
+        {
+          "httpStatus": "UNAUTHORIZED",
+          "data": null,
+          "errorMessage": "리프레시 토큰이 만료되었거나, 유효하지 않습니다."
+        }
+        
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+          "httpStatus": "INTERNAL_SERVER_ERROR",
+          "data": null,
+          "errorMessage": "예상치 못한 서버 오류입니다."
+        }
+        
+        ```
+        
 
 ### Access Token 재발급
 
 - 요청: `POST /api/v1/users/me/tokens`
 - 권한: 로그인 한 사용자
 - 구현 상세
+    1. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    2. `authService.reissueToken(authUser.getUserId())` 을 호출합니다.
+    3. `userId` 로 Redis에 저장된 refresh token(Redis Hash)을 조회합니다.
+        - 조회되지 않는다면 ttl 기간이 지나 만료된 토큰이므로 클라이언트로 로그인 페이지로 리다이렉트 요청을 반환
+    4.  `jwtProvider.resolveToken` 으로 access token을 얻어옵니다.
+    5. refresh token에 내부에 저장된 access token과 `jwtProvider.resolveToken` 로 얻은 access token이 일치하는지 확인합니다.
+        - 일치하지 않을 경우 refresh token을 삭제하고, 로그아웃 처리합니다.
+    6. `jwtProvider.createAccessToken` 으로 access token을 `jwtProvider.createRefreshToken`으로  refresh token을 생성합니다.
+    7. 생성된 refresh token은 Redis Hash로 (userId, access token, expiredAt) Redis에 저장하고, access token은 응답 바디에 넣어서 `201 CREATED` 를 반환합니다.
+- **응답**
+    - `201 CREATED`
+        
+        ```json
+        {
+          "httpStatus": "CREATED",
+          "data": {
+            "accessToken": "eydfpwpld.."
+          },
+          "errorMessage": null
+        }
+        
+        ```
+        
+    - `401 UNAUTHORIZED`
+        
+        ```json
+        {
+          "httpStatus": "UNAUTHORIZED",
+          "data": null,
+          "errorMessage": "리프레시 토큰이 만료되었거나, 유효하지 않습니다."
+        }
+        
+        ```
+        
+    - `500 INTERNAL SERVER ERROR`
+        
+        ```json
+        {
+          "httpStatus": "INTERNAL_SERVER_ERROR",
+          "data": null,
+          "errorMessage": "예상치 못한 서버 오류입니다."
+        }
+        
+        ```
+        
 
 ### 사용자 기본 정보 수집
 
@@ -207,13 +380,24 @@ sequenceDiagram
     ```
     
 - 구현 상세
-    - `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
+    1. `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
         - 닉네임: 공백이나 특수문자 금지, 1자 이상 10자 이하까지 가능
-    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `userId` 를 얻어옵니다.
-    - 클라이언트에서 받은 닉네임의 중복 검사를 수행하고, 중복 발생 시 `CustomException(ErrorCode.DUPLICATE_NICKNAME)` 예외가 발생합니다.
-    - `userId` 로 `users` 테이블에 저장된 사용자 정보를 조회하고, 더티 체킹을 활용해서 클라이언트로 받은 사용자 기본 정보를 수정합니다.
+    2. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    3. `userService.updateUserBasic(authUser.getUserId()` 를 호출합니다.
+    4. `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    5. 더티 체킹을 활용해서 `user.updateBasic(nickname, gender, ageGroup)` 기본 정보를 반영합니다.
+    6. 정상적으로 수행되면 클라이언트에 `204 NO CONTENT`를 반환하여 성공을 알려줍니다.
 - 응답
     - `204 NO CONDENT`
+        
+        ```json
+        {
+          "httpStatus": "NO_CONTENT",
+          "data": null,
+          "errorMessage": null
+        }
+        ```
+        
     - `400 BAD REQUEST`
         
         ```json
@@ -261,13 +445,14 @@ sequenceDiagram
     ```
     
 - 상세 구현
-    - `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
+    1. `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
         - `otherCharacteristics` : 최대 100자 까지 작성 가능
-    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
-    - allergyIds 배열을 순회하며 `new UserAllergy(snowflake.nextId(), userId, allergyId)` 엔티티 생성 후 `List<UserAllergy> userAllergies` 에 추가하고, `saveAll(userAllergies)` 로 저장합니다.
-    - likeFoodIds 배열을 순회하며 `new UserLikeFood(snowflake.nextId(), userId, liekFoodId)` 엔티티 생성 후 `List<UserLikeFood> userLikeFoods` 에 추가하고, `saveAll(userLikeFoods)` 로 저장합니다.
-    - likeIngredientIds 배열을 순회하며 `new UserLikeIngredient(snowflake.nextId(), userId, likeIngredientId)` 엔티티 생성 후 `List<UserLikeIngredient> userIngredients` 에 추가하고, `saveAll(userIngredients)` 로 저장합니다.
-    - otherCharacteristics는 `findById(userId)` 로 User 엔티티 조회 후  `user.changeOtherCharacteristics(otherCharacteristics)` 수행하여 더티 체킹으로 추가 특성 정보를 반영합니다.
+    2. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    3. allergyIds 배열을 순회하며 `new UserAllergy(snowflake.nextId(), userId, allergyId)` 엔티티 생성 후 `List<UserAllergy> userAllergies` 에 추가하고, `saveAll(userAllergies)` 로 저장합니다.
+    4. likeFoodIds 배열을 순회하며 `new UserLikeFood(snowflake.nextId(), userId, liekFoodId)` 엔티티 생성 후 `List<UserLikeFood> userLikeFoods` 에 추가하고, `saveAll(userLikeFoods)` 로 저장합니다.
+    5. likeIngredientIds 배열을 순회하며 `new UserLikeIngredient(snowflake.nextId(), userId, likeIngredientId)` 엔티티 생성 후 `List<UserLikeIngredient> userIngredients` 에 추가하고, `saveAll(userIngredients)` 로 저장합니다.
+    6. otherCharacteristics는 `findById(userId)` 로 User 엔티티 조회 후  `user.changeOtherCharacteristics(otherCharacteristics)` 수행하여 더티 체킹으로 추가 특성 정보를 반영합니다.
+    7. 정상적으로 수행되면 클라이언트에 `201 CREATED`를 반환하여 성공을 알려줍니다.
 - **응답**
     - `201 CREATED`
         
@@ -345,11 +530,11 @@ sequenceDiagram
 - 요청: `GET /api/v1/users/me/profile`
 - 권한: 로그인 한 사용자
 - 상세 구현
-    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
-    - `userService.getUserProfile(authUser.getUserId())` 을 호출합니다.
-    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
-    - `UserAllergy` , `UserLikeIngredient` , `UserLikeFood` 와 `AllergyCategory`, `LikeIngredientCategory` , `LikeFoodCategory` 를 JOIN하는 `findByUserIdWithCategory(userId)` 메서드를 호출하여 사용자가 선택한 카테고리를 조회합니다.
-    - `userId` , `user.getNickname()` 과 위에서 조회한 사용자가 선택한 알레르기, 선호 음식, 선호 식재로 카테고리를 `UserProfileResponse` 를 생성하여 반환합니다.
+    1. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    2. `userService.getUserProfile(authUser.getUserId())` 을 호출합니다.
+    3. `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    4. `UserAllergy` , `UserLikeIngredient` , `UserLikeFood` 와 `AllergyCategory`, `LikeIngredientCategory` , `LikeFoodCategory` 를 JOIN하는 `findByUserIdWithCategory(userId)` 메서드를 호출하여 사용자가 선택한 카테고리를 조회합니다.
+    5. `userId` , `user.getNickname()` 과 위에서 조회한 사용자가 선택한 알레르기, 선호 음식, 선호 식재로 카테고리를 `UserProfileResponse` 를 생성하여 `200 OK` 로 반환합니다.
 - **응답**
     - `200 OK`
         
@@ -416,15 +601,15 @@ sequenceDiagram
     ```
     
 - 상세 구현
-    - `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
+    1. `@Valid` 를 통해 요청 바디 유효성 검사를 수행합니다.
         - `nickname` : 공백이나 특수문자 금지, 1자 이상 10자 이하까지 가능
         - `otherCharacteristics` : 최대 100자 까지 작성 가능
-    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
-    - `userService.updateUserProfile` 을 호출합니다.
-    - 닉네임 중복 검사를 수행하고, 중복 발생 시 `CustomException(ErrorCode.DUPLICATE_NICKNAME)` 예외가 발생합니다.
-    - `findAllCategoryIdsByUserId(userId)` 로 사용자가 선택한 `UserAllergy`, `UserLikeFood`, `UserLikeIngredient` 에 대한 카테고리ID를 `Set` 으로 조회합니다.
-    - 위에서 조회한 사용자 카테고리ID 집합과  사용자가 새롭게 선택한 `allergies` , `likeFoods` , `likeIngredients` 에 ID를 바탕으로 `기존 - 새로운 = 삭제 대상` , `새로운 - 기존 = 추가 대상` 공식을 적용하여 카테고리 삭제와 추가를 진행합니다.
-    - 정상적으로 수행되면 클라이언트에 `NO CONTENT`를 반환하여 성공을 알려줍니다.
+    2. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    3. `userService.updateUserProfile` 을 호출합니다.
+    4. 닉네임 중복 검사를 수행하고, 중복 발생 시 `CustomException(ErrorCode.DUPLICATE_NICKNAME)` 예외가 발생합니다.
+    5. `findAllCategoryIdsByUserId(userId)` 로 사용자가 선택한 `UserAllergy`, `UserLikeFood`, `UserLikeIngredient` 에 대한 카테고리ID를 `Set` 으로 조회합니다.
+    6. 위에서 조회한 사용자 카테고리ID 집합과  사용자가 새롭게 선택한 `allergies` , `likeFoods` , `likeIngredients` 에 ID를 바탕으로 `기존 - 새로운 = 삭제 대상` , `새로운 - 기존 = 추가 대상` 공식을 적용하여 카테고리 삭제와 추가를 진행합니다.
+    7. 정상적으로 수행되면 클라이언트에 `204 NO CONTENT`를 반환하여 성공을 알려줍니다.
 - **응답**
     - `204 NO CONTENT`
         
@@ -482,10 +667,10 @@ sequenceDiagram
 - 요청: `GET /api/v1/users/me/basic`
 - 권한: 로그인 한 사용자
 - 상세 구현
-    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
-    - `userService.getUserBasic(authUser.getUserId())` 을 호출합니다.
-    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
-    - User 엔티티에서 `userId` , `nickname` , `gender` , `ageGroup` 를 `UserBasicResponse` 로 반환합니다.
+    1. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    2. `userService.getUserBasic(authUser.getUserId())` 을 호출합니다.
+    3. `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    4. User 엔티티에서 `userId` , `nickname` , `gender` , `ageGroup` 를 `UserBasicResponse` 로 `200 OK`를 반환합니다.
 - **응답**
     - `200 OK`
         
@@ -536,10 +721,11 @@ sequenceDiagram
     ```
     
 - 구현 상세
-    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
-    - `userService.togglePushNotification(authUser.getUserId())` 를 호출합니다.
-    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
-    - `user.togglePushNotification(alloewd)` 를 수행하고, 더티체킹을 통해 변경 내용을 반영합니다.
+    1. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    2. `userService.togglePushNotification(authUser.getUserId())` 를 호출합니다.
+    3. `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    4. `user.togglePushNotification(alloewd)` 를 수행하고, 더티체킹을 통해 변경 내용을 반영합니다.
+    5. 변경된 `allowed` 값을 `200 OK` 로 반환합니다.
 - **응답**
     - `200 OK`
         
@@ -581,11 +767,11 @@ sequenceDiagram
 - 요청: `DELETE /api/v1/users/me`
 - 권한: 로그인 한 사용자
 - 상세 구현
-    - `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
-    - `userService.withdraw(authUser.getUserId())` 를 호출합니다.
-    - `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
-    - soft delete를 위해 `user.withdraw(true)` 를 수행하고, 더티체킹을 통해 변경 내용을 반영합니다.
-    - 토큰 정리
+    1. `HandlerMethodArgumentResolver` 를 구현한 `JwtTokenResolver`로 부터 `AuthUser` 를 얻어옵니다.
+    2. `userService.withdraw(authUser.getUserId())` 를 호출합니다.
+    3. `userRepository.findById(userId)` 로 User 엔티티를 조회합니다. 이 과정에서 조회되지 않는다면 `orElseThrow(() -> new CustomException(USER_NOT_FOUND))` 예외가 발생합니다.
+    4. soft delete를 위해 `user.withdraw(true)` 를 수행하고, 더티체킹을 통해 변경 내용을 반영합니다.
+    5. Redis에 저장된 refresh token도 정리하고, 정상적으로 수행되면 `204 NO CONTENT` 를 반환합니다.
 - **응답**
     - `204 NO CONTENT`
         
@@ -654,3 +840,79 @@ sequenceDiagram
 ## 인증 관련 고민
 
 ### Access Token 저장 위치
+
+# **용어 정의 (Glossary)**
+
+## Enum 정리
+
+### Onboarding Status
+
+| Enum 값 | 한국어 설명 |
+| --- | --- |
+| `BASIC` | 기본 정보 수집 |
+| `CHARACTERISTIC` | 개인 특성 수집 |
+| `DONE` | 완료 |
+
+### Age Group
+
+| Enum 값 | 한국어 설명 |
+| --- | --- |
+| `TWENTIES` | 20대 |
+| `THIRTIES` | 30대 |
+| `FORTIES` | 40대 |
+| `FIFTIES_PLUS` | 50대 이상 |
+
+### Gender
+
+| Enum 값 | 한국어 설명 |
+| --- | --- |
+| `MALE` | 남성 |
+| `FEMALE` | 여성 |
+
+### Allergy Category
+
+| Enum 값 | 한국어 설명 |
+| --- | --- |
+| `SHRIMP` | 새우 |
+| `OYSTER` | 굴 |
+| `CRAB` | 게 |
+| `MUSSEL` | 홍합 |
+| `SQUID` | 오징어 |
+| `ABALONE` | 전복 |
+| `MACKEREL` | 고등어 |
+| `SHELLFISH` | 조개류 |
+| `BUCKWHEAT` | 메밀 |
+| `WHEAT` | 밀 |
+| `SOYBEAN` | 대두 |
+| `WALNUT` | 호두 |
+| `PEANUT` | 땅콩 |
+| `PINE_NUT` | 잣 |
+| `EGG` | 알류(가금류) |
+| `MILK` | 우유 |
+| `BEEF` | 쇠고기 |
+| `PORK` | 돼지고기 |
+| `CHICKEN` | 닭고기 |
+| `PEACH` | 복숭아 |
+| `TOMATO` | 토마토 |
+| `SULFITES` | 아황산류 |
+
+### Like Food Category
+
+| Enum 값 | 한국어 설명 |
+| --- | --- |
+| `KOREAN` | 한식 |
+| `CHINESE` | 중식 |
+| `JAPANESE` | 일식 |
+| `WESTERN` | 양식 |
+| `INTERNATIONAL` | 세계 음식 |
+
+### Like Ingredient Category
+
+| Enum 값 | 한국어 설명 |
+| --- | --- |
+| `MEAT` | 육류 |
+| `POULTRY` | 가금류 |
+| `SEAFOOD` | 해산물 |
+| `VEGETABLE` | 채소 |
+| `GRAIN` | 곡물/면 |
+| `DAIRY` | 유제품 |
