@@ -51,3 +51,16 @@ api/{version}/validation-receipt | 영수증 검증 | • 영수증 사진과 �
 ## 3. 서버별 구성 상세
 
 미정
+
+---
+## 4. 아키텍처
+```text
+project/
+├── agents/          # Agent 정의
+├── tools/           # 커스텀 도구들
+├── prompts/         # 프롬프트 템플릿
+├── chains/          # 재사용 가능한 체인
+├── graph/           # LangGraph 워크플로우
+├── state/           # 상태 관리
+└── services/        # 비즈니스 로직
+```
