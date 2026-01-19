@@ -41,26 +41,28 @@ flowchart TD
 	
 ```
 
-# 회식장소 방문 인증 OCR 파이프라인
+# 회식장소 방문 인증 OCR 파이프라인(시나리오 기반)
 
 ```mermaid
 flowchart TD
 
 	Start([Start])
-	End([End])
-	IR([is_receipt<br/>영수증 검증])
-	OCR([ocr_module<br/>OCR 모듈])
-	DP([data_preprocessing<br/>OCR 데이터 정형화])
-	TF([tf_comparsion])
-	DB[(방문DB)]
+	Success([End<br>Success])
+	Failed([End<br>Failed])
+	IR[is_receipt<br/>영수증 검증]
+	OCR[ocr_module<br/>OCR 호출]
+	DP[data_preprocessing<br/>데이터 정형화]
+	TF[검증 확인]
+	DB[방문DB 저장]
 	
 	Start --> IR
 	IR -- true --> OCR
-	IR -- false --> End
+	IR -- false --> Failed
 	OCR --> DP
 	DP --> TF
-	TF -- true --> DB
-	TF --> End
+	TF -- 정형화 가능 --> DB
+	TF -- 정형화 불가능 --> Failed
+        DB --> Success
 	
 	style IR fill:#0000FF
 	style OCR fill:#0000FF
