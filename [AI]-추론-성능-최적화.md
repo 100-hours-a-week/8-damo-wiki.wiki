@@ -93,20 +93,32 @@
 ### 사용 이유
 1) 품질이 가장 좋은 경우에도 무료 호출량이 정해져있습니다.(부담스러운 정도는 아니지만 추후 사용자가 늘어날 것을 감안할때 OCR에서의 비용 낭비는 한정된 예산안에서 좋지 않다고 판단함)<br>
 2) OCR은 메인 기능이 아니기 때문에 품질이 좋다면 최대한 로컬에서 처리해서 서비스 인프라(클라우드)의 부하를 줄이는 것이 좋다고 생각했습니다.<br>
-### 서비스 시나리오
+### OCR 파이프라인(시나리오 기반)
 ```mermaid
-graph LR
-  A(["사용자 영수증 업로드"])
-  B{"영수증인지 아닌지 판단"}
-  C(["시나리오 종료"])
-  D["OCR 호출"]
-  E["데이터 확인"]
-  G(["시나리오 종료"])
+flowchart TD
 
-  A --> B
-  B --아닐경우--> C
-  B --맞을경우--> D --> E --검증 확인 메시지 전달--> G
-
+	Start([Start])
+	Success([End<br>Success])
+	Failed([End<br>Failed])
+	IR[is_receipt<br/>영수증 검증]
+	OCR[ocr_module<br/>OCR 호출]
+	DP[data_preprocessing<br/>데이터 정형화]
+	TF[검증 확인]
+	DB[방문DB 저장]
+	
+	Start --> IR
+	IR -- true --> OCR
+	IR -- false --> Failed
+	OCR --> DP
+	DP --> TF
+	TF -- 정형화 가능 --> DB
+	TF -- 정형화 불가능 --> Failed
+        DB --> Success
+	
+	style IR fill:#0000FF
+	style OCR fill:#0000FF
+	style DP fill:#0000FF
+   
 ```
 ### 1차 설계 상세(260118)
 
