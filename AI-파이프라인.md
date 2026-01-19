@@ -3,44 +3,144 @@
 작성자 : [jerry.kim](https://github.com/KT20201224), [hayden.jeong](https://github.com/james0103)
 
 ---
-
-# 회식 장소 추천 시스템 파이프라인
+# 회식 장소 추천 파이프라인 
 
 ```mermaid
-
 flowchart TD
 
-	Start([Start])
-	DF([distance_filter<br/>위치 기반 1차 필터링])
-	AF([allergy_filter<br/>알러지 기반 2차 필터링])
-	MR([menu_recommend<br/>메뉴 구성 제안])
-	PR([persona_rating<br/>페르소나 레이팅])
-	R([recommend<br/>추천 데이터 생성])
-	End([End])
-	DB[(personaDB)]
-	MP([make_persona<br/>페르소나 데이터가 없을 시])
-	UP([update_persona<br/>페르소나 업데이트])
+    %% 데이터 베이스
+    DB1[(식당 DB)]
+    DB2[(회식 이력 DB)]
+    DB3[(사용자 DB)]
+    DB4[(사용자 리뷰 DB)]
+    DB5[(투표 결과 DB)]
 
-	Start --> DF
-	DF --> AF
-	AF --> PR
-	DB -- latest --> PR
-	DB -- outdated --> UP
-	DB -- none --> MP
-	UP --> PR
-	MP --> PR
-	AF --> MR
-	PR --> R
-	MR --> R
-	R --> End
-	
-	style MP fill:#0000FF
-        style UP fill:#0000FF
-        style MR fill:#0000FF
-        style PR fill:#0000FF
+    %% 에이전트
+    Agent_1([Agent_1])
+    Agent_2([Agent_2])
+    Agent_3([Agent_3])
+    Agent_N([Agent_N])
+    MediatorAgent([Mediator])
+    RestaurantListUpAgent([RestaurantListUpAgent])
+    AnalyzeAgent([AnalyzeAgent])
 
-	
+
+    %% 노드
+    RecommendedRestaurant
+    RestaurantSelect{마음에 드는 식당 있음}
+    End
+
+    %% 모듈
+    MakeAgents
+
+
+
+    subgraph RestaurantListUp["RestaurantListUp"]
+
+        DB1
+        DB2
+        RestaurantListUpAgent
+
+        DB1 --> RestaurantListUpAgent
+        DB2 --> RestaurantListUpAgent
+    end
+
+    subgraph MakeUserPersona["MakeUserPersona"]
+
+        DB3
+        DB4
+        MakeAgents
+
+        DB3 --> MakeAgents
+        DB4 --> MakeAgents
+    end
+
+    subgraph RecommendOchestration["RecommendOchestration"]
+        MediatorAgent
+        subgraph Discussion["Discussion"]
+
+            Agent_1
+            Agent_2
+            Agent_3
+            Agent_N
+      
+
+            MakeAgents --> Agent_1
+            MakeAgents --> Agent_2
+            MakeAgents --> Agent_3
+            MakeAgents --> Agent_N
+
+            Agent_1 --> DiscussionResult
+            Agent_2 --> DiscussionResult
+            Agent_3 --> DiscussionResult
+            Agent_N --> DiscussionResult
+        end
+    
+        
+    end
+
+    subgraph AnalyzeRefresh["AnalyzeRefresh"]
+
+        DB5
+        AnalyzeAgent
+
+        DB5 --> AnalyzeAgent
+        AnalyzeAgent --> GroupAnalyze
+        AnalyzeAgent --> IndividualAnalyze
+        AnalyzeAgent --> DistanceAnalyze
+    end
+
+    %% 플로우
+    DiscussionResult --> RecommendedRestaurant
+    MediatorAgent --> RecommendedRestaurant
+    RestaurantListUpAgent --> MediatorAgent
+    RecommendedRestaurant --> RestaurantSelect
+    RestaurantSelect -- yes --> End
+    RestaurantSelect -- no --> AnalyzeAgent
+    
+    GroupAnalyze --> MediatorAgent
+    IndividualAnalyze --> MakeAgents
+    DistanceAnalyze --> RestaurantListUpAgent
+
+
+
 ```
+## 주요 단계
+### 1. RestaurantListUp
+초기 추천 식당 리스트를 1차적으로 필터링 하는 단계이다. 입력으로 주어지는 인원, 위치, 가용 예산과 식당 DB, 그룹 회식 이력 DB를 참고하여 토론할 식당을 약 50개 정도 선별하는 프로세스
+
+### 2. MakeUserPersona
+그룹 내 회식에 참여하는 참여자들을 대변하는 에이전트들을 생성하는 단계이다. 사용자 개인 특성과 남겼던 리뷰들을 바탕으로 페르소나를 생성한다. 정해지지는 않았지만 두가지 방법이 존재한다.
+1. User, Review 데이터를 사전에 참고하여 미리 생성
+    - 장점 : Cold Start 방지
+    - 단점 : 데이터 갱신 시 페르소나를 수정해야 하는 로직 필요, 페르소나 전용 DB 필요
+2. 회식이 생성될 때마다 페르소나 생성
+    - 장점 : 페르소나 수정 불필요. 항상 최신의 정보로 페르소나 생성
+    - 단점 : 매 회식마다 페르소나를 생성하는 시간이 필요
+
+**방식 미정**
+
+### 3. Recommend Ochestration
+식당 리스트와 유저 에이전트를 기반으로 실제 식당 추천이 일어나는 과정이다. 협상 로직 내부에서 두가지 역할이 존재하는데, 식당에 대한 의견을 내는 참가자 에이전트와 중앙에서 최종 결정을 하는 중재자 에이전트가 존재한다. 협상 로직은 다음과 같이 3가지가 존재한다.
+
+1. 턴 기반 협상 : 에이전트들이 순서대로(A->B->C->A) 발언하는 방식으로 합의점에 도달하거나, 최대 턴 수에 도달하게 되면 중단하고 중앙 중재자가 추천하는 방식
+2. 중재자 기반 협상 : 중앙 중재자(Mediator)가 에이전트들의 의견을 수집하고 조율해나가면서 식당 추천 리스트를 생성하는 방식이다. 에이전트들이 자유롭게 의견을 제시하고 협상이 필요한 부분들을 중재자의 주도하에 협상을 이어나가는 방식이다.
+3. 제안-평가-선택 방식 : 각 Agent가 제안을 생성하고 이를 중앙에서 Scoring하여 점수 기반으로 top-K를 추천하는 방식
+
+**현재는 2번 방식으로 개발할 계획**
+
+중재자의 중재 방식
+1. 선택적 협상 : 충돌 부분만 관계자들과 협상
+2. 중재자 임의 판단 : 중재자가 과정을 보고 임의 판단
+
+
+### 4. Analyze Refresh
+실제 그룹장이 여러 이유(예약 불가, 마음에 드는게 없음, 등)로 refresh 버튼을 눌렀을 때 발생하는 단계이다. 다음과 같은 분석이 들어간다.
+1. 그룹 분석 : 그룹 대다수가 싫어했던 식당 분석
+2. 개인 분석 : 개개인의 선호도 투표 기반으로 페르소나를 수정하기 위한 특성 분석(기존의 페르소나를 수정하더라도 저장하면 안됨, 그날의 기분따라 달라지는 경우일수도 있음)
+3. 충돌 지점 분석 : 어디서 사람들의 의견이 많이 갈리는지 분석
+
+
 
 # 회식장소 방문 인증 OCR 파이프라인(시나리오 기반)
 
