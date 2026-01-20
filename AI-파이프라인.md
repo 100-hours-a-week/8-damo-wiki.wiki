@@ -106,10 +106,58 @@ flowchart TD
 
 ```
 ## 주요 단계
+### 전체 프로세스 요약
+```mermaid
+flowchart TB
+  A(["START"])
+  B["회식 장소 추천<br>*3) RecommendOrchestration"]
+  C{"사용자 피드백<br>마음에 드는 식당 있음"}
+  D["Pre-Process<br>1. 레스토랑 리스트업<br>*1) RestaurantListUp<br>2. 페르소나 Agent 생성<br>*2) MakeUserPersona"]
+  E["새로고침 로직<br>*4) AnalyzeRefresh"]
+  G(["END"])
+  
+  subgraph START
+    direction TB
+    D o--o A
+  end
+  
+  subgraph MAIN-PROCESS
+    B --> C
+    subgraph USER-ASKED
+      direction TB
+      C -- NO --> E
+      end
+  end
+  
+  START --> B
+  E --> B
+  C -- YES --> G
+```
+
 ### 1. RestaurantListUp
+```mermaid
+graph TD
+  DB1[(식당 DB)]
+  DB2[(회식 이력 DB)]
+  RestaurantListUpAgent["1차 필터링 Agent"]
+
+  DB1 o--o RestaurantListUpAgent
+  DB2 o--o RestaurantListUpAgent
+```
+
 초기 추천 식당 리스트를 1차적으로 필터링 하는 단계이다. 입력으로 주어지는 인원, 위치, 가용 예산과 식당 DB, 그룹 회식 이력 DB를 참고하여 토론할 식당을 약 50개 정도 선별하는 프로세스
 
 ### 2. MakeUserPersona
+```mermaid
+graph TD
+    DB3[(사용자 DB)]
+    DB4[(사용자 리뷰 DB)]
+    MakeAgents["페르소나 생성 Agent"]
+
+    DB3 o--o MakeAgents
+    DB4 o--o MakeAgents
+```
+
 그룹 내 회식에 참여하는 참여자들을 대변하는 에이전트들을 생성하는 단계이다. 사용자 개인 특성과 남겼던 리뷰들을 바탕으로 페르소나를 생성한다. 정해지지는 않았지만 두가지 방법이 존재한다.
 1. User, Review 데이터를 사전에 참고하여 미리 생성
     - 장점 : Cold Start 방지
@@ -121,6 +169,29 @@ flowchart TD
 **방식 미정**
 
 ### 3. Recommend Ochestration
+```mermaid
+graph TD
+  Agent_1([Agent_1])
+  Agent_2([Agent_2])
+  Agent_3([Agent_3])
+  Agent_N([Agent_N])
+  MediatorAgent([Mediator])  
+
+  START([START]) --> MakeAgents
+
+  MakeAgents --> Agent_1
+  MakeAgents --> Agent_2
+  MakeAgents --> Agent_3
+  MakeAgents --> Agent_N
+
+  Agent_1 --> DiscussionResult
+  Agent_2 --> DiscussionResult
+  Agent_3 --> DiscussionResult
+  Agent_N --> DiscussionResult
+    
+  DiscussionResult --> MediatorAgent --> END(["END<br>식당 추천 결과로 전달"])
+```
+
 식당 리스트와 유저 에이전트를 기반으로 실제 식당 추천이 일어나는 과정이다. 협상 로직 내부에서 두가지 역할이 존재하는데, 식당에 대한 의견을 내는 참가자 에이전트와 중앙에서 최종 결정을 하는 중재자 에이전트가 존재한다. 협상 로직은 다음과 같이 3가지가 존재한다.
 
 1. 턴 기반 협상 : 에이전트들이 순서대로(A->B->C->A) 발언하는 방식으로 합의점에 도달하거나, 최대 턴 수에 도달하게 되면 중단하고 중앙 중재자가 추천하는 방식
@@ -135,6 +206,25 @@ flowchart TD
 
 
 ### 4. Analyze Refresh
+```mermaid
+graph TD
+  START([START<br>마음에 드는 식당이 없을 경우])
+  END1(["END<br>3의 중재자(Mediator)에 전달"])
+  END2(["END<br>2의 MakeAgents에 전달"])
+  END3(["END<br>1의 RestaurantListUpAgent에 전달"])
+  DB5[(투표 결과 DB)]
+  AnalyzeAgent([AnalyzeAgent])
+
+  DB5 o--o AnalyzeAgent
+  START --> AnalyzeAgent
+  AnalyzeAgent --> GroupAnalyze
+  AnalyzeAgent --> IndividualAnalyze
+  AnalyzeAgent --> DistanceAnalyze
+  
+  GroupAnalyze --> END1
+  IndividualAnalyze --> END2
+  DistanceAnalyze --> END3
+```
 실제 그룹장이 여러 이유(예약 불가, 마음에 드는게 없음, 등)로 refresh 버튼을 눌렀을 때 발생하는 단계이다. 다음과 같은 분석이 들어간다.
 1. 그룹 분석 : 그룹 대다수가 싫어했던 식당 분석
 2. 개인 분석 : 개개인의 선호도 투표 기반으로 페르소나를 수정하기 위한 특성 분석(기존의 페르소나를 수정하더라도 저장하면 안됨, 그날의 기분따라 달라지는 경우일수도 있음)
