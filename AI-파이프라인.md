@@ -134,15 +134,26 @@ flowchart TB
   C -- YES --> G
 ```
 
-### 1. RestaurantListUp
+### 1. `restaurant_filtering`
 ```mermaid
-graph TD
-  DB1[(식당 DB)]
-  DB2[(회식 이력 DB)]
-  RestaurantListUpAgent["1차 필터링 Agent"]
+flowchart TD
+  Input["Input : <br/>1.회식 인원<br/>2.예산<br/>3.날짜"]
+  Output["Output : 식당 List[]<br/>참가자 수 * 3<br/>Min : 10, Max : 30"]
+  Feedback["새로고침 피드백"]
+  
+    
+  Input --> RestaurantFilteringAgent
+  Feedback --> RestaurantFilteringAgent
 
-  DB1 o--o RestaurantListUpAgent
-  DB2 o--o RestaurantListUpAgent
+  subgraph sub1[restaurant_filtering]
+    DB1[(식당 DB)]
+    DB2[(회식 이력 DB)]
+    RestaurantFilteringAgent["식당 리스트 필터링 Agent"]
+    DB1 --> RestaurantFilteringAgent
+    DB2 --> RestaurantFilteringAgent
+  end
+
+  RestaurantFilteringAgent --> Output
 ```
 
 초기 추천 식당 리스트를 1차적으로 필터링 하는 단계이다. 입력으로 주어지는 인원, 위치, 가용 예산과 식당 DB, 그룹 회식 이력 DB를 참고하여 토론할 식당을 약 50개 정도 선별하는 프로세스
