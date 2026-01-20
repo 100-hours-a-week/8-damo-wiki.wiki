@@ -4,107 +4,29 @@
 
 ---
 # 회식 장소 추천 파이프라인 
-
 ```mermaid
-flowchart TD
-
-    %% 데이터 베이스
-    DB1[(식당 DB)]
-    DB2[(회식 이력 DB)]
-    DB3[(사용자 DB)]
-    DB4[(사용자 리뷰 DB)]
-    DB5[(투표 결과 DB)]
-
-    %% 에이전트
-    Agent_1([Agent_1])
-    Agent_2([Agent_2])
-    Agent_3([Agent_3])
-    Agent_N([Agent_N])
-    MediatorAgent([Mediator])
-    RestaurantListUpAgent([RestaurantListUpAgent])
-    AnalyzeAgent([AnalyzeAgent])
-
-
-    %% 노드
-    RecommendedRestaurant
-    RestaurantSelect{마음에 드는 식당 있음}
-    End
-
-    %% 모듈
-    MakeAgents
-
-
-
-    subgraph RestaurantListUp["RestaurantListUp"]
-
-        DB1
-        DB2
-        RestaurantListUpAgent
-
-        DB1 --> RestaurantListUpAgent
-        DB2 --> RestaurantListUpAgent
-    end
-
-    subgraph MakeUserPersona["MakeUserPersona"]
-
-        DB3
-        DB4
-        MakeAgents
-
-        DB3 --> MakeAgents
-        DB4 --> MakeAgents
-    end
-
-    subgraph RecommendOchestration["RecommendOchestration"]
-        MediatorAgent
-        subgraph Discussion["Discussion"]
-
-            Agent_1
-            Agent_2
-            Agent_3
-            Agent_N
-      
-
-            MakeAgents --> Agent_1
-            MakeAgents --> Agent_2
-            MakeAgents --> Agent_3
-            MakeAgents --> Agent_N
-
-            Agent_1 --> DiscussionResult
-            Agent_2 --> DiscussionResult
-            Agent_3 --> DiscussionResult
-            Agent_N --> DiscussionResult
-        end
-    
-        
-    end
-
-    subgraph AnalyzeRefresh["AnalyzeRefresh"]
-
-        DB5
-        AnalyzeAgent
-
-        DB5 --> AnalyzeAgent
-        AnalyzeAgent --> GroupAnalyze
-        AnalyzeAgent --> IndividualAnalyze
-        AnalyzeAgent --> DistanceAnalyze
-    end
-
-    %% 플로우
-    DiscussionResult --> RecommendedRestaurant
-    MediatorAgent --> RecommendedRestaurant
-    RestaurantListUpAgent --> MediatorAgent
-    RecommendedRestaurant --> RestaurantSelect
-    RestaurantSelect -- yes --> End
-    RestaurantSelect -- no --> AnalyzeAgent
-    
-    GroupAnalyze --> MediatorAgent
-    IndividualAnalyze --> MakeAgents
-    DistanceAnalyze --> RestaurantListUpAgent
-
-
-
+flowchart TB
+  Start[start]
+  RF[restaurant_filtering]
+  MP[make_persona]
+  ID[iterative_discussion]
+  AR[analyze_refresh]
+  Recommend[recommend result]
+  RefreshPersona
+  OK{추천 만족?}
+  End[end]
+  
+  Start --> RF
+  RF --> ID
+  MP --> ID
+  ID --> Recommend
+  Recommend --> OK
+  OK -- yes --> End
+  OK -- no --> AR 
+  AR --> ID
+  AR --> RefreshPersona
 ```
+
 ## 주요 단계
 ### 전체 프로세스 요약
 ```mermaid
@@ -136,21 +58,20 @@ flowchart TB
 
 ### 1. `restaurant_filtering`
 ```mermaid
-flowchart TD
+graph LR
   Input["Input : <br/>1.회식 인원<br/>2.예산<br/>3.날짜"]
-  Output["Output : 식당 List[]<br/>참가자 수 * 3<br/>Min : 10, Max : 30"]
-  Feedback["새로고침 피드백"]
+  Output["Output : 식당 List[]<br/>참가자 수 * 3<br/>Min : 10, Max : 50"]
+
   
     
-  Input --> RestaurantFilteringAgent
-  Feedback --> RestaurantFilteringAgent
+  Input --> sub1
 
   subgraph sub1[restaurant_filtering]
     DB1[(식당 DB)]
     DB2[(회식 이력 DB)]
-    RestaurantFilteringAgent["식당 리스트 필터링 Agent"]
-    DB1 --> RestaurantFilteringAgent
-    DB2 --> RestaurantFilteringAgent
+    RestaurantFilteringAgent["RestaurantfilterAgent"]
+    DB1 o--o RestaurantFilteringAgent
+    DB2 o--o RestaurantFilteringAgent
   end
 
   RestaurantFilteringAgent --> Output
@@ -158,15 +79,24 @@ flowchart TD
 
 초기 추천 식당 리스트를 1차적으로 필터링 하는 단계이다. 입력으로 주어지는 인원, 위치, 가용 예산과 식당 DB, 그룹 회식 이력 DB를 참고하여 토론할 식당을 약 50개 정도 선별하는 프로세스
 
-### 2. MakeUserPersona
-```mermaid
-graph TD
-    DB3[(사용자 DB)]
-    DB4[(사용자 리뷰 DB)]
-    MakeAgents["페르소나 생성 Agent"]
+### 2. `make_persona`
 
-    DB3 o--o MakeAgents
-    DB4 o--o MakeAgents
+```mermaid
+graph LR
+	
+	subgraph make_persona
+		DB1[(사용자DB)]
+		DB2[(리뷰 DB)]
+		PersonaGenerateAgent
+		
+		DB1 o--o PersonaGenerateAgent
+		DB2 o--o PersonaGenerateAgent
+		
+	end
+	
+	PersonaGenerateAgent --> DB3[(페르소나 DB)]
+	
+	DataUpdated --> make_persona
 ```
 
 그룹 내 회식에 참여하는 참여자들을 대변하는 에이전트들을 생성하는 단계이다. 사용자 개인 특성과 남겼던 리뷰들을 바탕으로 페르소나를 생성한다. 정해지지는 않았지만 두가지 방법이 존재한다.
@@ -179,28 +109,31 @@ graph TD
 
 **방식 미정**
 
-### 3. Recommend Ochestration
+### 3. `iterative_discussion`
 ```mermaid
 graph TD
-  Agent_1([Agent_1])
-  Agent_2([Agent_2])
-  Agent_3([Agent_3])
-  Agent_N([Agent_N])
-  MediatorAgent([Mediator])  
+  START([START]) --> MakeAgents[페르소나 Agent 생성]
+  DB[(페르소나 DB)] o--o MakeAgents[페르소나 Agent 생성]
+  
+  MakeAgents --> Agent_1([Agent_1])
+  MakeAgents --> Agent_2([Agent_2])
+  MakeAgents --> Agent_3([Agent_3])
+  MakeAgents --> Agent_N([Agent_N])
+  
+  Agent_1 --> IterativeDiscussion
+  Agent_2 --> IterativeDiscussion
+  Agent_3 --> IterativeDiscussion
+  Agent_N --> IterativeDiscussion
+  
+  subgraph IterativeDiscussion[iterative_discussion]
+    Discussion[토론 라운드] --> MediatorAgent([Mediator Agent])
+    MediatorAgent --> CheckConsensus{합의 도달?}
+    CheckConsensus -->|No| Feedback[피드백 생성]
+    Feedback --> Discussion
+  end
+  
+  CheckConsensus -->|Yes| FinalResult[Output<br/>추천 식당 5개]
 
-  START([START]) --> MakeAgents
-
-  MakeAgents --> Agent_1
-  MakeAgents --> Agent_2
-  MakeAgents --> Agent_3
-  MakeAgents --> Agent_N
-
-  Agent_1 --> DiscussionResult
-  Agent_2 --> DiscussionResult
-  Agent_3 --> DiscussionResult
-  Agent_N --> DiscussionResult
-    
-  DiscussionResult --> MediatorAgent --> END(["END<br>식당 추천 결과로 전달"])
 ```
 
 식당 리스트와 유저 에이전트를 기반으로 실제 식당 추천이 일어나는 과정이다. 협상 로직 내부에서 두가지 역할이 존재하는데, 식당에 대한 의견을 내는 참가자 에이전트와 중앙에서 최종 결정을 하는 중재자 에이전트가 존재한다. 협상 로직은 다음과 같이 3가지가 존재한다.
@@ -216,26 +149,28 @@ graph TD
 2. 중재자 임의 판단 : 중재자가 과정을 보고 임의 판단
 
 
-### 4. Analyze Refresh
+### 4. `analyze_refresh`
 ```mermaid
 graph TD
-  START([START<br>마음에 드는 식당이 없을 경우])
-  END1(["END<br>3의 중재자(Mediator)에 전달"])
-  END2(["END<br>2의 MakeAgents에 전달"])
-  END3(["END<br>1의 RestaurantListUpAgent에 전달"])
-  DB5[(투표 결과 DB)]
-  AnalyzeAgent([AnalyzeAgent])
 
-  DB5 o--o AnalyzeAgent
-  START --> AnalyzeAgent
-  AnalyzeAgent --> GroupAnalyze
-  AnalyzeAgent --> IndividualAnalyze
-  AnalyzeAgent --> DistanceAnalyze
-  
-  GroupAnalyze --> END1
-  IndividualAnalyze --> END2
-  DistanceAnalyze --> END3
+Input[Input:<br/>- refresh_reason<br/>- vote_result<br/>- participants]
+AnalyzeAgent([AnalyzeAgent])
+
+GroupAnalyze[GroupAnalyze]
+IndividualAnalyze[IndividualAnalyze]
+RestaurantFilterAnalyze[RestaurantFilterAnalyze]
+Input --> AnalyzeAgent
+subgraph analyze_reason
+	AnalyzeAgent --> GroupAnalyze
+	AnalyzeAgent --> IndividualAnalyze
+	AnalyzeAgent --> RestaurantFilterAnalyze
+	end
+
+GroupAnalyze --> Mediator[Output: summary to Mediator]
+IndividualAnalyze --> RefreshAgent[Output: summary to RefreshAgent]
+RestaurantFilterAnalyze --> RestaurantFilterAgent[Output: summary to RestaurantFilterAgent]
 ```
+
 실제 그룹장이 여러 이유(예약 불가, 마음에 드는게 없음, 등)로 refresh 버튼을 눌렀을 때 발생하는 단계이다. 다음과 같은 분석이 들어간다.
 1. 그룹 분석 : 그룹 대다수가 싫어했던 식당 분석
 2. 개인 분석 : 개개인의 선호도 투표 기반으로 페르소나를 수정하기 위한 특성 분석(기존의 페르소나를 수정하더라도 저장하면 안됨, 그날의 기분따라 달라지는 경우일수도 있음)
