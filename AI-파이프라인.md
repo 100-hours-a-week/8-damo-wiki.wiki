@@ -4,6 +4,10 @@
 
 ---
 # 회식 장소 추천 파이프라인 
+
+## 전체 프로세스 요약
+
+
 ```mermaid
 flowchart TB
   Start[start]
@@ -30,33 +34,6 @@ flowchart TB
 ```
 
 ## 주요 단계
-### 전체 프로세스 요약
-```mermaid
-flowchart TB
-  A(["START"])
-  B["회식 장소 추천<br>*3) RecommendOrchestration"]
-  C{"사용자 피드백<br>마음에 드는 식당 있음"}
-  D["Pre-Process<br>1. 레스토랑 리스트업<br>*1) RestaurantListUp<br>2. 페르소나 Agent 생성<br>*2) MakeUserPersona"]
-  E["새로고침 로직<br>*4) AnalyzeRefresh"]
-  G(["END"])
-  
-  subgraph START
-    direction TB
-    D o--o A
-  end
-  
-  subgraph MAIN-PROCESS
-    B --> C
-    subgraph USER-ASKED
-      direction TB
-      C -- NO --> E
-      end
-  end
-  
-  START --> B
-  E --> B
-  C -- YES --> G
-```
 
 ### 1. `restaurant_filtering`
 ```mermaid
