@@ -42,7 +42,6 @@
 - [[AI] 도구 통합 및 외부 API 사용 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-%EB%8F%84%EA%B5%AC-%ED%86%B5%ED%95%A9-%EB%B0%8F-%EC%99%B8%EB%B6%80-API-%ED%99%9C%EC%9A%A9-%EC%84%A4%EA%B3%84)
 - [[AI] 서비스 인프라 확장성과 모니터링 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-%EC%84%9C%EB%B9%84%EC%8A%A4-%EC%9D%B8%ED%94%84%EB%9D%BC-%ED%99%95%EC%9E%A5%EC%84%B1%EA%B3%BC-%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81-%EC%84%A4%EA%B3%84)
 - [[AI] 최종 통합 설계 및 회고](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BAI%5D-%EC%B5%9C%EC%A2%85-%ED%86%B5%ED%95%A9-%EC%84%A4%EA%B3%84-%EB%B0%8F-%ED%9A%8C%EA%B3%A0)
-- [[AI] 외부 데이터 수집 작업 내용](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-%EC%99%B8%EB%B6%80-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%88%98%EC%A7%91-%EC%9E%91%EC%97%85-%EB%82%B4%EC%9A%A9)
 
 ## 클라우드 CL
 - [[CL] Big Bang 방식 수작업 배포 설계](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BCL%5D-1%EB%8B%A8%EA%B3%84:-Big-Bang-%EB%B0%A9%EC%8B%9D-%EC%88%98%EC%9E%91%EC%97%85-%EB%B0%B0%ED%8F%AC-%EC%84%A4%EA%B3%84)
