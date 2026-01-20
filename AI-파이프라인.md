@@ -23,8 +23,10 @@ flowchart TB
   Recommend --> OK
   OK -- yes --> End
   OK -- no --> AR 
+  AR --> RefreshPersona --> ID
+  AR --> RF
   AR --> ID
-  AR --> RefreshPersona
+
 ```
 
 ## 주요 단계
