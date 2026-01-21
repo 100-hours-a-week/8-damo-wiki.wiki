@@ -1,5 +1,11 @@
 작성일 : 2026년 1월 8일<br>
+수정일 : 2026년 1월 21일<br>
 작성자 : [jerry.kim](https://github.com/KT20201224), [hayden.jeong](https://github.com/james0103)
+
+> [!IMPORTANT]
+> 2026/01/21 업데이트<br>
+> (수정) RestaurantData, RestaurantReviewData 구조 변경<br>
+> (추가) RestaurantMenuData 추가<br>
 
 ---
 ## 목차
@@ -161,13 +167,15 @@ class ReviewData(BaseModel):
 ```
 ---
 ### 추천스키마(식당 데이터)
+> [!NOTE]
+> 26년 1월 21일 수정
 ```python
 class RestaurantData(BaseModel):
-    """식당 데이터 모델 (카카오 로컬 API 기반)"""
+    """식당 데이터 모델 (카카오 로컬 API + 네이버 지도 기반)"""
     address_name: str = Field(..., description="전체 지번 주소")
     category_group_name: str = Field(..., description="카테고리 그룹 명 (예: 음식점)")
-    category_name: str = Field(..., description="카테고리 이름")
-    distance: str = Field(..., description="중심좌표로부터의 거리 (단위: m)")
+    category_detail: str = Field(..., description="육류, 양식 등 세부 분류")
+    # distance: str = Field(..., description="중심좌표로부터의 거리 (단위: m)") 동적으로 변경됨
     id: str = Field(..., description="식당 ID")
     phone: str = Field(..., description="전화번호")
     place_name: str = Field(..., description="식당 이름")
@@ -175,7 +183,14 @@ class RestaurantData(BaseModel):
     road_address_name: str = Field(..., description="전체 도로명 주소")
     x: str = Field(..., description="X 좌표 (경도, Longitude)")
     y: str = Field(..., description="Y 좌표 (위도, Latitude)")
-    reviews: List[RestaurantReviewData] = Field(default_factory=list, description="식당 리뷰 목록")
+    review_count: int = Field(..., description="식당 리뷰 갯수")
+    review_id: str = Field(..., description="리뷰 데이터 ID"),
+    naver_url: Optional[str] = Field(..., description="네이버 URL(예약이 될 경우)"),
+    shop_url: str = Field(..., description="매장 URL"),
+    business_hour: List[dict[str,str]] = Field(default_factory=dict, description="영업 시간"),
+    amenities: List[str] = Field(default_factory=list, description="고객 편의 제공 사항(단체, 주차 등)"),
+    menu_count: int = Field(..., description="식당 메뉴 갯수")
+    menu_id: str = Field(..., description="메뉴 데이터 ID"),
 
 ```
 ---
