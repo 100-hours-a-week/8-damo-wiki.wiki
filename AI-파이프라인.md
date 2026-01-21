@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart TB
-  Start[start]
+  Start([start])
   RF[restaurant_filtering]
   MP[make_persona]
   ID[iterative_discussion]
@@ -18,7 +18,7 @@ flowchart TB
   Recommend[recommend result]
   RefreshPersona
   OK{추천 만족?}
-  End[end]
+  End([end])
   
   Start --> RF
   RF --> ID
@@ -35,7 +35,8 @@ flowchart TB
 
 ## 주요 단계
 
-### 1. `restaurant_filtering`
+### 1. `restaurant_filtering`: 토론을 진행할 식당 리스트를 1차적으로 선별하는 단계
+
 ```mermaid
 graph LR
   Input["Input : <br/>1.회식 인원<br/>2.예산<br/>3.날짜"]
@@ -48,7 +49,7 @@ graph LR
   subgraph sub1[restaurant_filtering]
     DB1[(식당 DB)]
     DB2[(회식 이력 DB)]
-    RestaurantFilteringAgent["RestaurantfilterAgent"]
+    RestaurantFilteringAgent["RestaurantFilterAgent"]
     DB1 o--o RestaurantFilteringAgent
     DB2 o--o RestaurantFilteringAgent
   end
@@ -56,9 +57,32 @@ graph LR
   RestaurantFilteringAgent --> Output
 ```
 
-초기 추천 식당 리스트를 1차적으로 필터링 하는 단계이다. 입력으로 주어지는 인원, 위치, 가용 예산과 식당 DB, 그룹 회식 이력 DB를 참고하여 토론할 식당을 약 50개 정도 선별하는 프로세스
-
-### 2. `make_persona`
+``` text
+FUNCTION restaurant_filtering(members, budget, date)
+    // 후보 수 결정
+    candidate_count = members.length * 3
+    candidate_count = CLAMP(candidate_count, 10, 30)
+    
+    // 데이터 수집
+    restaurants = GET_ALL_RESTAURANTS FROM 식당DB
+    visit_history = GET_VISIT_HISTORY(members) FROM 회식이력DB
+    
+    // 에이전트에게 선별 요청
+    context = {
+        members: members,
+        budget: budget,
+        date: date,
+        restaurants: restaurants,
+        visit_history: visit_history,
+        target_count: candidate_count
+    }
+    
+    candidate_list = AGENT_SELECT_RESTAURANTS(context)
+    
+    RETURN candidate_list
+END FUNCTION
+```
+### 2. `make_persona`: 사용자 데이터에 따른 가상의 페르소나 에이전트를 생성
 
 ```mermaid
 graph LR
@@ -76,6 +100,24 @@ graph LR
 	PersonaGenerateAgent --> DB3[(페르소나 DB)]
 	
 	DataUpdated --> make_persona
+```
+
+```text
+event(리뷰 작성, 회원 정보 수정) 발생 시
+
+FUNCTION make_persona(user_id)
+    // 입력 데이터 수집
+    user_info = GET 회원정보 FROM 회원정보DB WHERE id = user_id
+    user_reviews = GET 리뷰목록 FROM 리뷰DB WHERE user_id = user_id
+    
+    // 페르소나 생성/갱신
+    persona = CREATE_PERSONA(user_info, user_reviews)
+    
+    // 페르소나 저장
+    SAVE persona TO 페르소나DB
+    
+    RETURN SUCCESS
+END FUNCTION
 ```
 
 그룹 내 회식에 참여하는 참여자들을 대변하는 에이전트들을 생성하는 단계이다. 사용자 개인 특성과 남겼던 리뷰들을 바탕으로 페르소나를 생성한다. 정해지지는 않았지만 두가지 방법이 존재한다.
