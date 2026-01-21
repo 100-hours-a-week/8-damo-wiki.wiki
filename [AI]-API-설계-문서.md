@@ -4,8 +4,8 @@
 
 > [!IMPORTANT]
 > 2026/01/21 업데이트<br>
-> (수정) [RestaurantData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C/_edit#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%8D%B0%EC%9D%B4%ED%84%B0), [RestaurantReviewData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C/_edit#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A6%AC%EB%B7%B0-%EB%8D%B0%EC%9D%B4%ED%84%B0---%ED%94%8C%EB%9E%AB%ED%8F%BC-%EB%A6%AC%EB%B7%B0) 구조 변경<br>
-> (신규) [RestaurantMenuData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C/_edit#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A9%94%EB%89%B4-%EB%8D%B0%EC%9D%B4%ED%84%B0) 추가<br>
+> (수정) [RestaurantData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%8D%B0%EC%9D%B4%ED%84%B0), [RestaurantReviewData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A6%AC%EB%B7%B0-%EB%8D%B0%EC%9D%B4%ED%84%B0---%ED%94%8C%EB%9E%AB%ED%8F%BC-%EB%A6%AC%EB%B7%B0) 구조 변경<br>
+> (신규) [RestaurantMenuData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A9%94%EB%89%B4-%EB%8D%B0%EC%9D%B4%ED%84%B0) 추가<br>
 
 ---
 ## 목차
