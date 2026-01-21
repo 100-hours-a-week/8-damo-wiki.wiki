@@ -228,7 +228,7 @@ class RestaurantReviewData(BaseModel):
 ```python
 class MenuData(BaseModel):
     title: str = Field(..., description="메뉴 이름")
-    price: Optional[str] = Field(..., description="메뉴 가격")
+    price: Optional[int] = Field(..., description="메뉴 가격")
     description: Optional[str] = Field(..., description="메뉴 설명")
     image_url: Optional[str] = Field(..., description="메뉴 이미지 URL")
 
