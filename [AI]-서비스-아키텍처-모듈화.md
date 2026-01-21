@@ -54,6 +54,10 @@ api/{version}/validation-receipt | 영수증 검증 | • 영수증 사진과 �
 
 ---
 
+# Restaurant Service - AI Backend
+
+LangGraph 기반의 멀티 기능 AI 백엔드 서비스입니다.
+
 ## 프로젝트 구조
 
 ```
@@ -71,120 +75,270 @@ project-root/
 
 ```
 src/
-├── features/                    # 기능별 독립 모듈
-│   ├── recommendation/          # 추천 시스템
-│   │   ├── api/                # REST API 엔드포인트
-│   │   ├── chains/             # 재사용 가능한 체인
-│   │   ├── graphs/             # LangGraph 워크플로우
-│   │   │   ├── nodes/          # 그래프 노드 (처리 단위)
-│   │   │   └── states/         # 상태 정의 (TypedDict)
-│   │   ├── services/           # 비즈니스 로직
-│   │   ├── repositories/       # 데이터 액세스 계층
-│   │   ├── tools/              # LLM이 사용할 도구들
-│   │   └── models/             # 데이터 모델
-│   │       ├── domain.py       # 도메인 모델
-│   │       └── schemas.py      # API 스키마 (Pydantic)
+├── features/                           # 기능별 독립 모듈
+│   ├── recommendation/                 # 추천 시스템
+│   │   ├── api/                       # REST API 엔드포인트
+│   │   │   ├── routes.py
+│   │   │   └── dependencies.py
+│   │   │
+│   │   ├── filtering/                 # 식당 필터링 모듈
+│   │   │   ├── agents/
+│   │   │   │   └── restaurant_filter_agent.py
+│   │   │   ├── services/
+│   │   │   │   ├── filtering_service.py
+│   │   │   │   └── history_service.py
+│   │   │   ├── repositories/
+│   │   │   │   ├── restaurant_repository.py
+│   │   │   └── models/
+│   │   │       ├── domain.py
+│   │   │       └── schemas.py
+│   │   │
+│   │   ├── persona/                   # 페르소나 생성 및 관리
+│   │   │   ├── agents/
+│   │   │   │   └── persona_generate_agent.py
+│   │   │   ├── services/
+│   │   │   │   ├── persona_service.py
+│   │   │   │   └── review_analysis_service.py
+│   │   │   ├── repositories/
+│   │   │   │   ├── persona_repository.py
+│   │   │   ├── events/                # 이벤트 핸들러
+│   │   │   │   ├── handlers.py
+│   │   │   │   └── listeners.py
+│   │   │   └── models/
+│   │   │       ├── domain.py
+│   │   │       └── schemas.py
+│   │   │
+│   │   ├── discussion/                # 토론 시스템
+│   │   │   ├── agents/
+│   │   │   │   ├── persona_agent.py
+│   │   │   │   └── mediator_agent.py
+│   │   │   ├── graphs/
+│   │   │   │   ├── discussion_graph.py
+│   │   │   │   ├── nodes/
+│   │   │   │   │   ├── opinion_collector.py
+│   │   │   │   │   ├── mediator_evaluator.py
+│   │   │   │   │   └── consensus_checker.py
+│   │   │   │   └── states/
+│   │   │   │       └── discussion_state.py
+│   │   │   ├── services/
+│   │   │   │   ├── discussion_service.py
+│   │   │   │   └── consensus_service.py
+│   │   │   └── models/
+│   │   │       ├── domain.py
+│   │   │       └── schemas.py
+│   │   │
+│   │   ├── analysis/                  # 새로고침 사유 분석
+│   │   │   ├── agents/
+│   │   │   │   └── analyze_agent.py
+│   │   │   ├── services/
+│   │   │   │   ├── group_analysis_service.py
+│   │   │   │   ├── individual_analysis_service.py
+│   │   │   │   └── filter_analysis_service.py
+│   │   │   └── models/
+│   │   │       ├── domain.py
+│   │   │       └── schemas.py
+│   │   │
+│   │   ├── graphs/                    # 전체 추천 워크플로우
+│   │   │   ├── recommendation_graph.py
+│   │   │   ├── nodes/
+│   │   │   │   ├── filtering_node.py
+│   │   │   │   ├── discussion_node.py
+│   │   │   │   ├── analysis_node.py
+│   │   │   │   └── result_generator.py
+│   │   │   └── states/
+│   │   │       └── recommendation_state.py
+│   │   │
+│   │   └── models/                    # 공통 모델
+│   │       ├── domain.py
+│   │       └── schemas.py
 │   │
-│   └── ocr/                    # OCR 파이프라인
+│   └── ocr/                           # OCR 파이프라인
 │       ├── api/
-│       ├── chains/
-│       ├── graphs/
-│       ├── services/
-│       ├── repositories/
-│       ├── tools/
-│       └── models/
+│       │   ├── routes.py
+│       │   └── dependencies.py
+│       │
+│       ├── verification/              # 영수증 검증
+│       │   ├── agents/
+│       │   │   └── receipt_validator_agent.py
+│       │   ├── services/
+│       │   │   └── verification_service.py
+│       │   └── models/
+│       │       ├── domain.py
+│       │       └── schemas.py
+│       │
+│       ├── extraction/                # OCR 텍스트 추출
+│       │   ├── services/
+│       │   │   ├── ocr_service.py
+│       │   │   └── image_preprocessing_service.py
+│       │   ├── tools/
+│       │   │   └── vision_api.py
+│       │   └── models/
+│       │       ├── domain.py
+│       │       └── schemas.py
+│       │
+│       ├── normalization/             # 데이터 정형화
+│       │   ├── agents/
+│       │   │   └── normalization_agent.py
+│       │   ├── services/
+│       │   │   ├── data_normalization_service.py
+│       │   │   └── validation_service.py
+│       │   ├── repositories/
+│       │   │   └── visit_repository.py
+│       │   └── models/
+│       │       ├── domain.py
+│       │       └── schemas.py
+│       │
+│       ├── graphs/                    # OCR 워크플로우
+│       │   ├── ocr_graph.py
+│       │   ├── nodes/
+│       │   │   ├── verification_node.py
+│       │   │   ├── extraction_node.py
+│       │   │   └── normalization_node.py
+│       │   └── states/
+│       │       └── ocr_state.py
+│       │
+│       └── models/                    # 공통 모델
+│           ├── domain.py
+│           └── schemas.py
 │
-├── shared/                     # 공통 모듈
-│   ├── llm/                    # LLM 공통
-│   │   ├── providers/          # LLM 프로바이더 (OpenAI, Anthropic 등)
-│   │   ├── chains/            # 공통 재사용 체인
-│   │   └── prompts/            # 공통 프롬프트 템플릿
-│   ├── database/               # 데이터베이스 연결 및 세션 관리
-│   ├── cache/                  # Redis 등 캐시 클라이언트
-│   ├── utils/                  # 유틸리티 함수들
-│   └── exceptions.py           # 공통 예외 정의
+├── shared/                            # 공통 모듈
+│   ├── llm/                          # LLM 공통
+│   │   ├── providers/                # LLM 프로바이더
+│   │   │   ├── base_provider.py
+│   │   │   ├── openai_provider.py
+│   │   │   └── anthropic_provider.py
+│   │   ├── chains/                   # 공통 재사용 체인
+│   │   │   ├── base_chain.py
+│   │   │   └── structured_output_chain.py
+│   │   └── prompts/                  # 공통 프롬프트 템플릿
+│   │       ├── base_prompts.py
+│   │       └── system_prompts.py
+│   │
+│   ├── agents/                       # Agent 기본 클래스
+│   │   ├── base_agent.py
+│   │   └── agent_factory.py
+│   │
+│   ├── database/                     # 데이터베이스
+│   │   ├── base.py
+│   │   ├── session.py
+│   │   └── models/                   # DB 모델
+│   │       ├── restaurant.py
+│   │       ├── persona.py
+│   │       └── visit_verification.py
+│   │
+│   ├── events/                       # 이벤트 시스템
+│   │   ├── event_bus.py
+│   │   ├── event_types.py
+│   │   └── handlers/
+│   │       └── base_handler.py
+│   │
+│   ├── cache/                        # 캐시
+│   │   ├── redis_client.py
+│   │   └── cache_decorator.py
+│   │
+│   ├── utils/                        # 유틸리티
+│   │   ├── datetime_utils.py
+│   │   ├── string_utils.py
+│   │   └── validation_utils.py
+│   │
+│   └── exceptions.py                 # 공통 예외
 │
-├── core/                       # 앱 전체 설정
-│   ├── config.py               # 환경 변수 및 설정 관리
-│   ├── logging.py              # 로깅 설정
-│   ├── security.py             # 인증/권한 관리
-│   └── dependencies.py         # FastAPI 의존성 주입
+├── core/                             # 앱 전체 설정
+│   ├── config.py                     # 환경 변수 및 설정
+│   ├── logging.py                    # 로깅 설정
+│   ├── security.py                   # 인증/권한
+│   └── dependencies.py               # FastAPI 의존성 주입
 │
-└── main.py                     # FastAPI 진입점
+└── main.py                           # FastAPI 진입점
 ```
-
-#### Features (기능 모듈)
-
-각 기능은 완전히 독립된 모듈로 구성되어 있으며, 필요시 마이크로서비스로 쉽게 분리할 수 있습니다.
-
-**recommendation/ - 회식 추천 시스템**
-
-주요 컴포넌트:
-- `graphs/recommendation_graph.py`: 추천 워크플로우 정의
-- `nodes/intent_analyzer.py`: 사용자 의도 분석 노드
-- `nodes/restaurant_searcher.py`: 식당 검색 노드
-- `nodes/recommendation_generator.py`: 추천 생성 노드
-- `tools/restaurant_search.py`: 식당 검색 도구
-- `tools/map_integration.py`: 지도 API 연동
-
-**ocr/ - OCR 파이프라인**
-
-주요 컴포넌트:
-- `graphs/ocr_graph.py`: OCR 워크플로우 정의
-- `nodes/image_preprocessor.py`: 이미지 전처리 노드
-- `nodes/text_extractor.py`: 텍스트 추출 노드
-- `nodes/result_validator.py`: 결과 검증 노드
-- `tools/vision_api.py`: Vision API 연동
-
-#### Shared (공통 모듈)
-
-여러 기능에서 공통으로 사용하는 코드를 모아둔 레이어입니다.
-
-주요 컴포넌트:
-- `llm/providers/base_provider.py`: LLM 프로바이더 인터페이스
-- `llm/providers/openai_provider.py`: OpenAI 연동
-- `database/base.py`: SQLAlchemy Base 모델
-- `database/session.py`: DB 세션 관리
-
-#### Core (전역 설정)
-
-애플리케이션 전체에 영향을 미치는 설정 및 초기화 코드입니다.
 
 ### Test Structure (`tests/`)
 
 ```
 tests/
-├── unit/                           # 단위 테스트 
+├── unit/                                      # 단위 테스트
 │   ├── features/
 │   │   ├── recommendation/
-│   │   │   ├── graphs/
-│   │   │   │   ├── nodes/
-│   │   │   │   │   ├── test_intent_analyzer.py
-│   │   │   │   │   ├── test_restaurant_searcher.py
-│   │   │   │   │   └── test_recommendation_generator.py
-│   │   │   │   └── states/
-│   │   │   │       └── test_recommendation_state.py
-│   │   │   ├── services/
-│   │   │   │   ├── test_restaurant_service.py
-│   │   │   │   └── test_scoring_service.py
-│   │   │   ├── repositories/
-│   │   │   │   └── test_restaurant_repository.py
-│   │   │   ├── tools/
-│   │   │   │   ├── test_restaurant_search.py
-│   │   │   │   └── test_map_integration.py
-│   │   │   └── models/
-│   │   │       ├── test_domain.py
-│   │   │       └── test_schemas.py
+│   │   │   ├── filtering/
+│   │   │   │   ├── agents/
+│   │   │   │   │   └── test_restaurant_filter_agent.py
+│   │   │   │   ├── services/
+│   │   │   │   │   ├── test_filtering_service.py
+│   │   │   │   │   └── test_history_service.py
+│   │   │   │   └── repositories/
+│   │   │   │       ├── test_restaurant_repository.py
+│   │   │   │       └── test_visit_history_repository.py
+│   │   │   │
+│   │   │   ├── persona/
+│   │   │   │   ├── agents/
+│   │   │   │   │   └── test_persona_generate_agent.py
+│   │   │   │   ├── services/
+│   │   │   │   │   ├── test_persona_service.py
+│   │   │   │   │   └── test_review_analysis_service.py
+│   │   │   │   ├── repositories/
+│   │   │   │   │   ├── test_persona_repository.py
+│   │   │   │   │   ├── test_user_repository.py
+│   │   │   │   │   └── test_review_repository.py
+│   │   │   │   └── events/
+│   │   │   │       ├── test_handlers.py
+│   │   │   │       └── test_listeners.py
+│   │   │   │
+│   │   │   ├── discussion/
+│   │   │   │   ├── agents/
+│   │   │   │   │   ├── test_persona_agent.py
+│   │   │   │   │   └── test_mediator_agent.py
+│   │   │   │   ├── graphs/
+│   │   │   │   │   └── nodes/
+│   │   │   │   │       ├── test_opinion_collector.py
+│   │   │   │   │       ├── test_mediator_evaluator.py
+│   │   │   │   │       └── test_consensus_checker.py
+│   │   │   │   └── services/
+│   │   │   │       ├── test_discussion_service.py
+│   │   │   │       └── test_consensus_service.py
+│   │   │   │
+│   │   │   ├── analysis/
+│   │   │   │   ├── agents/
+│   │   │   │   │   └── test_analyze_agent.py
+│   │   │   │   └── services/
+│   │   │   │       ├── test_group_analysis_service.py
+│   │   │   │       ├── test_individual_analysis_service.py
+│   │   │   │       └── test_filter_analysis_service.py
+│   │   │   │
+│   │   │   └── graphs/
+│   │   │       └── nodes/
+│   │   │           ├── test_filtering_node.py
+│   │   │           ├── test_discussion_node.py
+│   │   │           ├── test_analysis_node.py
+│   │   │           └── test_result_generator.py
 │   │   │
 │   │   └── ocr/
-│   │       ├── graphs/
-│   │       │   └── nodes/
-│   │       │       ├── test_image_preprocessor.py
-│   │       │       ├── test_text_extractor.py
-│   │       │       └── test_result_validator.py
-│   │       ├── services/
-│   │       ├── repositories/
-│   │       └── tools/
+│   │       ├── verification/
+│   │       │   ├── agents/
+│   │       │   │   └── test_receipt_validator_agent.py
+│   │       │   └── services/
+│   │       │       └── test_verification_service.py
+│   │       │
+│   │       ├── extraction/
+│   │       │   ├── services/
+│   │       │   │   ├── test_ocr_service.py
+│   │       │   │   └── test_image_preprocessing_service.py
+│   │       │   └── tools/
+│   │       │       └── test_vision_api.py
+│   │       │
+│   │       ├── normalization/
+│   │       │   ├── agents/
+│   │       │   │   └── test_normalization_agent.py
+│   │       │   ├── services/
+│   │       │   │   ├── test_data_normalization_service.py
+│   │       │   │   └── test_validation_service.py
+│   │       │   └── repositories/
+│   │       │       └── test_visit_repository.py
+│   │       │
+│   │       └── graphs/
+│   │           └── nodes/
+│   │               ├── test_verification_node.py
+│   │               ├── test_extraction_node.py
+│   │               └── test_normalization_node.py
 │   │
 │   └── shared/
 │       ├── llm/
@@ -192,121 +346,265 @@ tests/
 │       │   │   ├── test_base_provider.py
 │       │   │   ├── test_openai_provider.py
 │       │   │   └── test_anthropic_provider.py
-│       │   └── prompts/
+│       │   └── chains/
+│       │       ├── test_base_chain.py
+│       │       └── test_structured_output_chain.py
+│       │
+│       ├── agents/
+│       │   ├── test_base_agent.py
+│       │   └── test_agent_factory.py
+│       │
 │       ├── database/
+│       │   ├── test_session.py
+│       │   └── models/
+│       │       ├── test_restaurant.py
+│       │       ├── test_visit_history.py
+│       │       ├── test_user.py
+│       │       ├── test_review.py
+│       │       ├── test_persona.py
+│       │       └── test_visit_verification.py
+│       │
+│       ├── events/
+│       │   ├── test_event_bus.py
+│       │   └── handlers/
+│       │       └── test_base_handler.py
+│       │
 │       ├── cache/
+│       │   ├── test_redis_client.py
+│       │   └── test_cache_decorator.py
+│       │
 │       └── utils/
+│           ├── test_datetime_utils.py
+│           ├── test_string_utils.py
+│           └── test_validation_utils.py
 │
-├── integration/                    # 통합 테스트 
+├── integration/                               # 통합 테스트
 │   ├── features/
 │   │   ├── recommendation/
-│   │   │   ├── test_recommendation_graph.py      # 그래프 전체 흐름
-│   │   │   ├── test_api_endpoints.py             # API 통합
-│   │   │   └── test_end_to_end_flow.py           # Feature 전체 흐름
+│   │   │   ├── test_filtering_flow.py         # 필터링 전체 흐름
+│   │   │   ├── test_persona_flow.py           # 페르소나 생성 흐름
+│   │   │   ├── test_discussion_flow.py        # 토론 전체 흐름
+│   │   │   ├── test_analysis_flow.py          # 분석 전체 흐름
+│   │   │   ├── test_recommendation_graph.py   # 그래프 통합
+│   │   │   ├── test_api_endpoints.py          # API 통합
+│   │   │   └── test_event_driven_persona.py   # 이벤트 기반 페르소나 생성
 │   │   │
 │   │   └── ocr/
+│   │       ├── test_verification_flow.py
+│   │       ├── test_extraction_flow.py
+│   │       ├── test_normalization_flow.py
 │   │       ├── test_ocr_graph.py
-│   │       ├── test_api_endpoints.py
-│   │       └── test_end_to_end_flow.py
+│   │       └── test_api_endpoints.py
 │   │
 │   ├── shared/
 │   │   ├── test_database_integration.py
-│   │   └── test_cache_integration.py
+│   │   ├── test_cache_integration.py
+│   │   └── test_event_bus_integration.py
 │   │
-│   └── cross_feature/                            # 기능 간 통합
-│       └── test_feature_interactions.py
+│   └── cross_feature/
+│       └── test_recommendation_ocr_integration.py
 │
-├── e2e/                            # E2E 테스트 
-│   ├── test_recommendation_user_journey.py       # 사용자 여정 테스트
+├── e2e/                                       # E2E 테스트
+│   ├── test_recommendation_user_journey.py
+│   │   # 시나리오: 회식 장소 추천 → 투표 → 재추천 → 최종 선택
+│   │
 │   ├── test_ocr_user_journey.py
-│   └── test_full_system.py                       # 전체 시스템
+│   │   # 시나리오: 영수증 촬영 → OCR → 방문 인증
+│   │
+│   ├── test_full_cycle.py
+│   │   # 시나리오: 추천 → 선택 → 방문 → 인증 → 리뷰 → 페르소나 갱신
+│   │
+│   └── test_refresh_cycle.py
+│       # 시나리오: 추천 → 새로고침 → 재추천
 │
-├── performance/                    # 성능 테스트
-│   ├── test_recommendation_performance.py
+├── performance/                               # 성능 테스트
+│   ├── test_filtering_performance.py
+│   ├── test_discussion_performance.py
 │   ├── test_ocr_performance.py
 │   └── test_load.py
 │
-├── fixtures/                       # 공통 Fixture
+├── fixtures/                                  # 공통 Fixture
 │   ├── recommendation_fixtures.py
+│   │   # filtering, persona, discussion, analysis 관련 fixture
+│   │
 │   ├── ocr_fixtures.py
+│   │   # verification, extraction, normalization 관련 fixture
+│   │
 │   ├── database_fixtures.py
+│   │   # DB 모델별 fixture
+│   │
+│   ├── agent_fixtures.py
+│   │   # 각종 Agent mock fixture
+│   │
+│   ├── event_fixtures.py
+│   │   # 이벤트 관련 fixture
+│   │
 │   └── llm_fixtures.py
+│       # LLM mock fixture
 │
-├── data/                           # 테스트 데이터
-│   ├── mock_restaurants.py
-│   ├── mock_images.py
-│   ├── sample_responses.json
+├── data/                                      # 테스트 데이터
+│   ├── mock_data/
+│   │   ├── restaurants.py
+│   │   ├── users.py
+│   │   ├── reviews.py
+│   │   ├── personas.py
+│   │   └── visit_history.py
+│   │
+│   ├── sample_responses/
+│   │   ├── filtering_responses.json
+│   │   ├── discussion_responses.json
+│   │   ├── analysis_responses.json
+│   │   └── ocr_responses.json
+│   │
 │   └── test_images/
-│       ├── sample1.png
-│       └── sample2.jpg
+│       ├── valid_receipts/
+│       │   ├── receipt1.jpg
+│       │   ├── receipt2.png
+│       │   └── receipt3.jpg
+│       │
+│       └── invalid_receipts/
+│           ├── blurry.jpg
+│           ├── not_receipt.jpg
+│           └── damaged.png
 │
-├── conftest.py                     # pytest 전역 설정
-└── pytest.ini                      # pytest 설정 파일
+├── conftest.py                                # pytest 전역 설정
+└── pytest.ini                                 # pytest 설정 파일
 ```
 
-#### 테스트 레이어 설명
 
-**Unit Tests (단위 테스트)**
-- **목적**: 개별 함수, 클래스, 메서드의 동작 검증
-- **특징**: 
-  - 외부 의존성은 Mock 처리
-  - 실행 속도 빠름
-  - 가장 많은 수의 테스트
-- **테스트 대상**:
-  - 각 노드 함수의 로직
-  - 서비스 레이어의 비즈니스 로직
-  - 리포지토리의 데이터 액세스
-  - 유틸리티 함수
-  - LLM 호출은 Mock 처리
+### 테스트 피라미드
 
-**Integration Tests (통합 테스트)**
-- **목적**: 여러 컴포넌트 간의 상호작용 검증
-- **특징**:
-  - 실제 DB 연결 (테스트 DB)
-  - 일부 외부 서비스는 Mock
-  - 중간 정도의 실행 속도
-- **테스트 대상**:
-  - LangGraph 노드 간 상태 전이
-  - API → Graph → Service 흐름
-  - 데이터베이스 연동
-  - 캐시 동작
+```
+           ┌──────────────┐
+           │  E2E Tests   │  ← 전체 시스템 
+           └──────────────┘
+          ┌────────────────┐
+          │  Integration   │   ← 컴포넌트 통합 (중간)
+          │  Tests         │      
+          └────────────────┘
+        ┌──────────────────┐
+        │   Unit Tests     │    ← 개별 단위 (다수, 빠름)     
+        └──────────────────┘      Agent, Service, Repository
+```
 
-**E2E Tests (End-to-End 테스트)**
-- **목적**: 실제 사용자 시나리오 검증
-- **특징**:
-  - 전체 시스템 통합
-  - 실제 환경과 유사
-  - 실행 속도 느림
-  - 소수의 중요한 시나리오만
-- **테스트 대상**:
-  - 사용자 여정 (User Journey)
-  - 전체 추천 플로우
-  - 전체 OCR 파이프라인
+##  설계 원칙
 
-**Performance Tests (성능 테스트)**
-- **목적**: 성능 지표 측정 및 병목 지점 파악
-- **테스트 대상**:
-  - 응답 시간
-  - 처리량 (Throughput)
-  - 동시 요청 처리
+### 1. 관심사의 분리 (Separation of Concerns)
 
-#### 테스트 지원 파일
+각 계층은 명확한 책임을 가지며, 계층 간 의존성은 단방향입니다.
 
-**fixtures/**
-- 재사용 가능한 테스트 데이터 및 Mock 객체
-- Feature별로 분리된 fixture 파일
-- 공통 fixture (DB, LLM, API 클라이언트 등)
+```
+API Layer (HTTP 처리)
+    ↓
+Graph Layer (워크플로우 오케스트레이션)
+    ↓
+Agent Layer (AI 에이전트)
+    ↓
+Service Layer (비즈니스 로직)
+    ↓
+Repository Layer (데이터 액세스)
+    ↓
+Database/External APIs
+```
 
-**data/**
-- Mock 데이터 (레스토랑, 이미지 등)
-- 샘플 응답 JSON
-- 테스트용 이미지 파일
+### 2. 기능별 모듈화 (Feature-based Modularity)
 
-**conftest.py**
-- pytest 전역 설정
-- 모든 테스트에서 사용 가능한 fixture 정의
-- 테스트 마커 설정
+- 각 기능은 독립적으로 개발/배포/테스트 가능
+- 기능 내부는 하위 모듈로 세분화
+    - `recommendation/` → `filtering/`, `persona/`, `discussion/`, `analysis/`
+    - `ocr/` → `verification/`, `extraction/`, `normalization/`
+- 기능 간 결합도 최소화, 공통 모듈은 `shared/`에 위치
 
-**pytest.ini**
-- pytest 설정 파일
-- 테스트 경로, 옵션, 마커 정의
+### 3. Agent 중심 설계
+
+모든 AI 로직은 Agent로 캡슐화:
+
+- **RestaurantFilterAgent**: 식당 필터링
+- **PersonaGenerateAgent**: 페르소나 생성
+- **PersonaAgent**: 토론 참가자
+- **MediatorAgent**: 토론 중재
+- **AnalyzeAgent**: 새로고침 사유 분석
+- **ReceiptValidatorAgent**: 영수증 검증
+- **NormalizationAgent**: 데이터 정형화
+
+각 Agent는 `shared/agents/base_agent.py`를 상속하여 일관된 인터페이스 제공
+
+### 4. 이벤트 기반 아키텍처 (Event-Driven Architecture)
+
+페르소나 생성은 이벤트 기반으로 동작:
+
+```python
+# 리뷰 작성 시
+event_bus.publish(
+    event_type="REVIEW_CREATED",
+    data={"user_id": user_id, "review_id": review_id}
+)
+
+# 회원 정보 수정 시
+event_bus.publish(
+    event_type="USER_UPDATED",
+    data={"user_id": user_id, "fields": updated_fields}
+)
+
+# PersonaEventHandler가 이벤트 수신 후 페르소나 재생성
+```
+
+### 5. 의존성 방향 (Dependency Direction)
+
+```
+┌─────────────────────────────────────────────────┐
+│                                                 │
+│  API → Graphs → Agents → Services →            │
+│                   ↓                             │
+│              Repositories → Database            │
+│                                                 │
+│           모든 계층 ↓                           │
+│         Shared Modules                          │
+│    (llm, agents, database, events, utils)       │
+│                                                 │
+└─────────────────────────────────────────────────┘
+```
+
+### 6. 확장성 (Scalability)
+
+#### 새로운 기능 추가
+
+```
+features/
+└── new_feature/        # 새 기능 폴더 생성
+    ├── api/
+    ├── graphs/
+    ├── agents/
+    ├── services/
+    ├── repositories/
+    └── models/
+```
+
+#### 새로운 LLM 프로바이더 추가
+
+```
+shared/llm/providers/
+├── base_provider.py
+├── openai_provider.py
+├── anthropic_provider.py
+└── new_provider.py     # 새 프로바이더 추가
+```
+
+#### 마이크로서비스 전환
+
+각 feature를 독립 서비스로 분리 가능:
+
+- `recommendation-service`
+- `ocr-service`
+- 공통 모듈은 별도 라이브러리로 배포
+
+### 7. 테스트 주도 개발 (TDD)
+
+```
+1. 🔴 Red: 실패하는 테스트 작성
+    ↓
+2. 🟢 Green: 테스트를 통과하는 최소 코드 작성
+    ↓
+3. 🔵 Refactor: 코드 개선 및 정리
+    ↓
+   반복
