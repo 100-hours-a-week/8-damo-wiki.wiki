@@ -4,8 +4,8 @@
 
 > [!IMPORTANT]
 > 2026/01/21 업데이트<br>
-> (수정) RestaurantData, RestaurantReviewData 구조 변경<br>
-> (추가) RestaurantMenuData 추가<br>
+> (수정) [RestaurantData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C/_edit#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%8D%B0%EC%9D%B4%ED%84%B0), [RestaurantReviewData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C/_edit#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A6%AC%EB%B7%B0-%EB%8D%B0%EC%9D%B4%ED%84%B0---%ED%94%8C%EB%9E%AB%ED%8F%BC-%EB%A6%AC%EB%B7%B0) 구조 변경<br>
+> (신규) [RestaurantMenuData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C/_edit#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A9%94%EB%89%B4-%EB%8D%B0%EC%9D%B4%ED%84%B0) 추가<br>
 
 ---
 ## 목차
@@ -195,19 +195,46 @@ class RestaurantData(BaseModel):
 ```
 ---
 ### 추천스키마(식당 리뷰 데이터 - 플랫폼 리뷰)
+> [!NOTE]
+> 26년 1월 21일 수정
+
 ```python
+class ReviewerData(BaseModel):
+    nickname: str = Field(..., description="리뷰어 닉네임")
+    prev_review_count: int = Field(..., description="지난 후기 수")
+    picture_count: int = Field(..., description="사진 업로드 수")
+    visited_time: Optional[str] = Field(..., description="방문 일시(저녁, 점심)")
+    wait_time: Optional[str] = Field(..., description="대기 시간")
+    reservation: Optional[bool] = Field(..., description="예약 후 이용/예약없이 이용")
+    group_attribute: Optional[str] = Field(..., description="모임 형태(가족, 비즈니스 등)")
+    contents: str = Field(..., description="리뷰 내용")
+    n_visited: int = Field(..., description="방문 횟수")
+    visited_date: str = Field(..., description="방문 일시")
+    authenticate: str = Field(..., description="인증 수단")
+    reaction: int = Field(..., description="반응수")
+    image_url: List[str] = Field(default_factory=list, description="이미지 URL 목록")
+
 class RestaurantReviewData(BaseModel):
     """식당별 개별 리뷰 데이터 모델 (크롤링 데이터 등)"""
-    nickname: str = Field(..., description="리뷰어 닉네임")
-    rating: float = Field(..., description="평점")
-    prev_review_count: int = Field(..., description="지난 후기 수")
-    average_rating: float = Field(..., description="리뷰어 평균 평점")
-    follower: int = Field(..., description="리뷰어 팔로워 수")
-    created_at: datetime = Field(..., description="리뷰 생성 일시")
-    categorical_tag: str = Field(..., description="카카오맵 제공 태그")
-    content: str = Field(..., description="리뷰 내용")
-    image_url: List[str] = Field(default_factory=list, description="이미지 URL 목록")
-    like: int = Field(..., description="좋아요 수")
+    id: str = Field(..., description="리뷰 ID")
+    restaurant_review_keywords: List[dict[str,str]] = Field(default_factory=dict, description="식당 리뷰 요약본"),
+    review_details: List[ReviewerData] = Field(..., description="리뷰어 데이터")
+```
+---
+### 추천스키마(식당 메뉴 데이터)
+> [!NOTE]
+> 26년 1월 21일 신규 추가
+
+```python
+class MenuData(BaseModel):
+    title: str = Field(..., description="메뉴 이름")
+    price: Optional[str] = Field(..., description="메뉴 가격")
+    description: Optional[str] = Field(..., description="메뉴 설명")
+    image_url: Optional[str] = Field(..., description="메뉴 이미지 URL")
+
+class RestaurantMenuData(BaseModel):
+    id: str = Field(..., description="식당 메뉴 ID")
+    menus: List(MenuData) = Field(default_factory=list, description="메뉴 상세 목록")
 ```
 ---
 ### 특성분석 스키마(요청, 분석 내용, 응답)
