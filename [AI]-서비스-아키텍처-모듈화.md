@@ -117,7 +117,7 @@ src/
 
 각 기능은 완전히 독립된 모듈로 구성되어 있으며, 필요시 마이크로서비스로 쉽게 분리할 수 있습니다.
 
-** recommendation/ - 회식 추천 시스템**
+**recommendation/ - 회식 추천 시스템**
 
 주요 컴포넌트:
 - `graphs/recommendation_graph.py`: 추천 워크플로우 정의
@@ -127,7 +127,7 @@ src/
 - `tools/restaurant_search.py`: 식당 검색 도구
 - `tools/map_integration.py`: 지도 API 연동
 
-** ocr/ - OCR 파이프라인**
+**ocr/ - OCR 파이프라인**
 
 주요 컴포넌트:
 - `graphs/ocr_graph.py`: OCR 워크플로우 정의
@@ -246,7 +246,7 @@ tests/
 
 #### 테스트 레이어 설명
 
-** Unit Tests (단위 테스트)**
+**Unit Tests (단위 테스트)**
 - **목적**: 개별 함수, 클래스, 메서드의 동작 검증
 - **특징**: 
   - 외부 의존성은 Mock 처리
@@ -259,7 +259,7 @@ tests/
   - 유틸리티 함수
   - LLM 호출은 Mock 처리
 
-** Integration Tests (통합 테스트)**
+**Integration Tests (통합 테스트)**
 - **목적**: 여러 컴포넌트 간의 상호작용 검증
 - **특징**:
   - 실제 DB 연결 (테스트 DB)
@@ -271,7 +271,7 @@ tests/
   - 데이터베이스 연동
   - 캐시 동작
 
-** E2E Tests (End-to-End 테스트)**
+**E2E Tests (End-to-End 테스트)**
 - **목적**: 실제 사용자 시나리오 검증
 - **특징**:
   - 전체 시스템 통합
@@ -283,7 +283,7 @@ tests/
   - 전체 추천 플로우
   - 전체 OCR 파이프라인
 
-** Performance Tests (성능 테스트)**
+**Performance Tests (성능 테스트)**
 - **목적**: 성능 지표 측정 및 병목 지점 파악
 - **테스트 대상**:
   - 응답 시간
@@ -292,21 +292,21 @@ tests/
 
 #### 테스트 지원 파일
 
-** fixtures/**
+**fixtures/**
 - 재사용 가능한 테스트 데이터 및 Mock 객체
 - Feature별로 분리된 fixture 파일
 - 공통 fixture (DB, LLM, API 클라이언트 등)
 
-** data/**
+**data/**
 - Mock 데이터 (레스토랑, 이미지 등)
 - 샘플 응답 JSON
 - 테스트용 이미지 파일
 
-** conftest.py**
+**conftest.py**
 - pytest 전역 설정
 - 모든 테스트에서 사용 가능한 fixture 정의
 - 테스트 마커 설정
 
-** pytest.ini**
+**pytest.ini**
 - pytest 설정 파일
 - 테스트 경로, 옵션, 마커 정의
