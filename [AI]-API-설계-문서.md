@@ -175,7 +175,7 @@ class MenuData(BaseModel):
     title: str = Field(..., description="메뉴 이름")
     price: Optional[int] = Field(..., description="메뉴 가격")
     description: Optional[str] = Field(..., description="메뉴 설명")
-    image_url: Optional[str] = Field(..., description="메뉴 이미지 URL")
+    image_url: List[str] = Field(..., description="메뉴 이미지 URL")
 
 class RestaurantData(BaseModel):
     """식당 데이터 모델 (카카오 로컬 API 기반)"""
