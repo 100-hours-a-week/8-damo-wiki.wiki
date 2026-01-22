@@ -1,11 +1,11 @@
 작성일 : 2026년 1월 8일<br>
-수정일 : 2026년 1월 21일<br>
+수정일 : 2026년 1월 22일<br>
 작성자 : [jerry.kim](https://github.com/KT20201224), [hayden.jeong](https://github.com/james0103)
 
 > [!IMPORTANT]
-> 2026/01/21 업데이트<br>
-> (수정) [RestaurantData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%8D%B0%EC%9D%B4%ED%84%B0), [RestaurantReviewData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A6%AC%EB%B7%B0-%EB%8D%B0%EC%9D%B4%ED%84%B0---%ED%94%8C%EB%9E%AB%ED%8F%BC-%EB%A6%AC%EB%B7%B0) 구조 변경<br>
-> (신규) [RestaurantMenuData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%A9%94%EB%89%B4-%EB%8D%B0%EC%9D%B4%ED%84%B0) 추가<br>
+> 2026/01/22 업데이트<br>
+> (수정) [RestaurantData](https://github.com/100-hours-a-week/8-damo-wiki/wiki/%5BAI%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C#%EC%B6%94%EC%B2%9C%EC%8A%A4%ED%82%A4%EB%A7%88%EC%8B%9D%EB%8B%B9-%EB%8D%B0%EC%9D%B4%ED%84%B0) 메뉴 데이터 병합<br>
+> (삭제) RestaurantMenuData를 RestaurantData로 병합 <br>
 
 ---
 ## 목차
@@ -168,10 +168,17 @@ class ReviewData(BaseModel):
 ---
 ### 추천스키마(식당 데이터)
 > [!NOTE]
-> 26년 1월 21일 수정
+> 26년 1월 22일 수정
 ```python
+# 메뉴 데이터 구조
+class MenuData(BaseModel):
+    title: str = Field(..., description="메뉴 이름")
+    price: Optional[int] = Field(..., description="메뉴 가격")
+    description: Optional[str] = Field(..., description="메뉴 설명")
+    image_url: Optional[str] = Field(..., description="메뉴 이미지 URL")
+
 class RestaurantData(BaseModel):
-    """식당 데이터 모델 (카카오 로컬 API + 네이버 지도 기반)"""
+    """식당 데이터 모델 (카카오 로컬 API 기반)"""
     address_name: str = Field(..., description="전체 지번 주소")
     category_group_name: str = Field(..., description="카테고리 그룹 명 (예: 음식점)")
     category_detail: str = Field(..., description="육류, 양식 등 세부 분류")
@@ -179,19 +186,20 @@ class RestaurantData(BaseModel):
     id: str = Field(..., description="식당 ID")
     phone: str = Field(..., description="전화번호")
     place_name: str = Field(..., description="식당 이름")
+    place_available: bool = Field(..., description="예약 가능 여부")
     place_url: str = Field(..., description="식당 상세 페이지 URL")
     road_address_name: str = Field(..., description="전체 도로명 주소")
     x: str = Field(..., description="X 좌표 (경도, Longitude)")
     y: str = Field(..., description="Y 좌표 (위도, Latitude)")
     review_count: int = Field(..., description="식당 리뷰 갯수")
     review_id: str = Field(..., description="리뷰 데이터 ID"),
+    is_naver_available: bool = Field(..., description="예약 가능한지 여부")
     naver_url: Optional[str] = Field(..., description="네이버 URL(예약이 될 경우)"),
     shop_url: str = Field(..., description="매장 URL"),
     business_hour: List[dict[str,str]] = Field(default_factory=dict, description="영업 시간"),
     amenities: List[str] = Field(default_factory=list, description="고객 편의 제공 사항(단체, 주차 등)"),
     menu_count: int = Field(..., description="식당 메뉴 갯수")
-    menu_id: str = Field(..., description="메뉴 데이터 ID"),
-
+    menus: List(MenuData) = Field(default_factory=list, description="메뉴 상세 목록")
 ```
 ---
 ### 추천스키마(식당 리뷰 데이터 - 플랫폼 리뷰)
@@ -219,22 +227,6 @@ class RestaurantReviewData(BaseModel):
     id: str = Field(..., description="리뷰 ID")
     restaurant_review_keywords: List[dict[str,str]] = Field(default_factory=dict, description="식당 리뷰 요약본"),
     review_details: List[ReviewerData] = Field(..., description="리뷰어 데이터")
-```
----
-### 추천스키마(식당 메뉴 데이터)
-> [!NOTE]
-> 26년 1월 21일 신규 추가
-
-```python
-class MenuData(BaseModel):
-    title: str = Field(..., description="메뉴 이름")
-    price: Optional[int] = Field(..., description="메뉴 가격")
-    description: Optional[str] = Field(..., description="메뉴 설명")
-    image_url: Optional[str] = Field(..., description="메뉴 이미지 URL")
-
-class RestaurantMenuData(BaseModel):
-    id: str = Field(..., description="식당 메뉴 ID")
-    menus: List(MenuData) = Field(default_factory=list, description="메뉴 상세 목록")
 ```
 ---
 ### 특성분석 스키마(요청, 분석 내용, 응답)
