@@ -232,14 +232,10 @@ class RecommendedItem(BaseModel):
 #### 2-3-3. 추천 API 요청/응답
 
 > [!TIP] 
-> **요청**<br>
-> 회식 데이터<br>
-> 사용자 ID 리스트<br>
+> **요청 데이터** : 회식 데이터, 사용자 ID 리스트<br>
 
 > [!TIP] 
-> **응답**<br>
-> 추천 횟수<br>
-> 추천 식당 리스트<br>
+> **응답 데이터** : 추천 횟수, 추천 식당 리스트<br>
 
 <details>
 <summary>Pydantic 모델 상세보기</summary>
