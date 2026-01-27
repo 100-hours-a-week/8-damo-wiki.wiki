@@ -12,25 +12,30 @@
 flowchart TB
   Start([start])
   RF[restaurant_filtering]
-  MP[make_persona]
+  MP[persona_manager]
   ID[iterative_discussion]
   AR[analyze_refresh]
   Recommend[recommend result]
-  RefreshPersona
+  PDB[(PersonaDB)]
+  DDB[(회식DB)]
   OK{추천 만족?}
+  MaxCheck{반복 5회 초과?}
+  FinalResult[최종 결과 제시]
   End([end])
   
   Start --> RF
   RF --> ID
-  MP --> ID
   ID --> Recommend
   Recommend --> OK
   OK -- yes --> End
-  OK -- no --> AR 
-  AR --> RefreshPersona --> ID
-  AR --> RF
+  OK -- no --> MaxCheck
+  MaxCheck -- yes --> FinalResult --> End
+  MaxCheck -- no --> AR
+  AR --> MP & RF
   AR --> ID
-
+  MP o--o PDB
+  MP o--o DDB
+  DDB o--o ID
 ```
 
 ---
