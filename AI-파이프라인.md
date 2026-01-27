@@ -17,7 +17,7 @@ flowchart TB
   AR[analyze_refresh]
   Recommend[recommend result]
   PDB[(PersonaDB)]
-  DDB[(회식DB)]
+  DDB[(회식추천과정DB)]
   OK{추천 만족?}
   MaxCheck{반복 5회 초과?}
   FinalResult[최종 결과 제시]
