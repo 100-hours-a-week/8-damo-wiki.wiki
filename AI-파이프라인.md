@@ -36,6 +36,8 @@ flowchart TB
   MP o--o PDB
   MP o--o DDB
   DDB o--o ID
+  DDB o--o AR
+  DDB o--o RF
 ```
 
 ---
