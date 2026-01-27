@@ -144,14 +144,10 @@ class ReviewData(BaseModel):
 
 #### 2-2-3. 페르소나 API 요청/응답
 > [!TIP] 
-> **요청**<br>
-> 사용자 기본 데이터<br>
-> 리뷰 데이터 리스트<br>
+> **요청 데이터** : 사용자 기본 데이터, 리뷰 데이터 리스트<br>
 
 > [!TIP] 
-> **응답**<br>
-> 처리 성공 여부<br>
-> 대상 사용자 ID<br>
+> **응답 데이터** : 처리 성공 여부, 대상 사용자 ID<br>
 
 <details>
 <summary>Pydantic 모델 상세보기</summary>
