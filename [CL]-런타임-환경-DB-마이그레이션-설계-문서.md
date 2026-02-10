@@ -93,7 +93,29 @@ Dump & Load | 큼 | 낮음 | 소규모 | 단순하지만 덤프/복원 동안 �
 AWS DMS(Full+CDC) | 없음/최소 | 높음 | 중~대 | 무중단 가능, 사전조건 필요
 SCT + DMS | 없음/최소 | 높음 | 중~대 | 이기종 전환에 적합
 Dual Write | 없음 | 매우 높음 | 중~대 | 앱 수정 필요, 스키마 리팩토링 특화
+<html>
+<body>
+<!--StartFragment--><p><strong>선택 결론</strong></p>
+<ul>
+<li>이번 목적은 스키마 리팩토링이 아니라 DB 인프라 이전(EC2→RDS) → Dual Write 제외</li>
+<li>무중단 요구사항 충족의 핵심은 운영 중 변경분을 따라잡는 것 → DMS 선택</li>
+</ul>
+<h3>Dual Write vs AWS DMS 선택 기준 요약</h3>
 
+구분 | Dual Write | AWS DMS
+-- | -- | --
+무중단 책임 주체 | Application | DB
+App 수정 | 필요 | 불필요
+스키마 변경 대응 | 매우 강함 (리팩토링 특화) | 제한적
+데이터 복제 방식 | 앱 레벨 이중 쓰기 | DB 로그 기반 CDC
+운영 복잡도 | 높음 | 낮음
+적합한 상황 | 스키마 구조 변경, 도메인 모델 변경 | DB 인프라 이전, 리전 이전
+현재 프로젝트 적합성 | ❌ | ⭕
+
+
+<!-- notionvc: 5b103dd3-8b3a-41b2-b6f8-bba889ca2fc3 --><!--EndFragment-->
+</body>
+</html>
 
 <hr>
 <h2>4. 요구사항과 성공 기준</h2>
