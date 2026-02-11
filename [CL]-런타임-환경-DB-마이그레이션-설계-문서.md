@@ -47,7 +47,7 @@
 <h2>2. 용어 정리</h2>
 <h3>DMS (Database Migration Service)</h3>
 <ul>
-<li>본업
+<li>역할
 <ul>
 <li>데이터 복제 및 이관</li>
 </ul>
@@ -66,7 +66,7 @@
 </ul>
 <h3>Flyway/Liquibase</h3>
 <ul>
-<li>본업
+<li>역할
 <ul>
 <li>스키마 변경(DDL) 버전관리 및 배포</li>
 </ul>
@@ -163,7 +163,7 @@ App 수정 | 필요 | 불필요
 </code></pre>
 <hr>
 <h2>6. 핵심 설계 결정</h2>
-<h2>6.1 스키마는 먼저, 데이터는 DMS</h2>
+<h2>6.1 스키마 먼저, 이후 데이터는 DMS</h2>
 <h3>왜 스키마를 먼저 넣나?</h3>
 <ul>
 <li>DMS가 테이블을 최소 생성 할 수는 있지만 운영 정답 스키마를 완벽히 재현한다고 보장하기 어려움</li>
@@ -187,7 +187,7 @@ App 수정 | 필요 | 불필요
 </ul>
 </li>
 </ul>
-<h3>Flyway/Liquibase 위치 (선택)</h3>
+<h3>Flyway/Liquibase 위치</h3>
 <ul>
 <li>이번 이전 자체에는 필수는 아님</li>
 <li>다만 컷오버 이후부터는
@@ -220,7 +220,7 @@ App 수정 | 필요 | 불필요
 <h3>결론</h3>
 <ul>
 <li>DB 컷오버는 DMS 상태가 기준</li>
-<li>배포 자동화와 DB 컷오버는 분리 혹은  승인 단계로 연결</li>
+<li>배포 자동화와 DB 컷오버는 분리 혹은 승인 단계로 연결</li>
 </ul>
 <hr>
 <h2>6.3 CodeDeploy Blue/Green 연계 전략</h2>
