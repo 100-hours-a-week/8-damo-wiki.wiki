@@ -184,9 +184,7 @@ kubectl rollout undo deployment/&lt;name&gt;
 구분 | 관리형 (Managed) | 구성형 (Configurable)
 -- | -- | --
 대표 도구 | AWS EKS, GCP GKE, Azure AKS | kubeadm
-제어 평면 관리(Control Plane) | 벤더 전담 |  
-사용자는 마스터 노드 접근 불가 | 사용자 관리 |  
-etcd, API 서버 직접 세팅 |   |  
+제어 평면 관리(Control Plane) | 벤더 전담, 사용자는 마스터 노드 접근 불가 | 사용자 관리, etcd, API 서버 직접 세팅
 안정성 특징 | Control Plane 장애 원인 분석 및 조치 범위가 벤더에 의존 | 장애 시 즉각 개입 및 튜닝 가능
 설치 난이도 | 클릭 몇 번으로 설치 가능 | OS 설정부터 인증서, 네트워크까지 수동
 커스터마이징 | 특정 플러그인 강제, 옵션 수정 불가 | 무제한 (Full Control)커널 파라미터, etcd 튜닝 등 자유
@@ -421,11 +419,8 @@ Calico 선정
 
 Nginx Ingress Controller 선정 이유
 
-본 프로젝트는 Kubernetes Ingress 구현체로 **Nginx Ingress Controller**를 채택했다. 핵심 이유는 “Ingress를 통한 트래픽 제어”를 **클러스터 내부의 단일 제어 영역(Kubernetes)에서 끝내고**, 외부 인프라(AWS 리소스)로 책임과 디버깅 범위가 퍼지는 것을 최소화하기 위함이다. 이는 kubeadm 기반으로 “플랫폼 제어권을 내부에 두는” 운영 방향과도 일관된다.
 
----
-
-1) 트래픽 제어 책임을 클러스터 내부에 위치
+**1. 트래픽 제어 책임을 클러스터 내부에 위치**
 
 AWS Load Balancer Controller는 Ingress 리소스를 트리거로 Amazon Web Services의 ALB 구성요소(Listener/Rule/Target Group 등)를 동적으로 생성하고 갱신하는 모델
 
@@ -449,9 +444,7 @@ AWS Load Balancer Controller는 Ingress 리소스를 트리거로 Amazon Web Ser
 
 즉, 트래픽 정책의 책임이 클러스터 내부 한 곳에 고정될 수 있기 때문에 운영 시 관측이나 분석 경로가 단순해지고, 변경에 따른 영향도 어느 정도 예측이 가능
 
----
-
-2) kubeadm 기반 운영
+**2. kubeadm 기반 운영**
 
 V3 아키텍처는 AWS 관리형 Kubernetes가 아니라 kubeadm 기반 자체 클러스터를 운영
 
