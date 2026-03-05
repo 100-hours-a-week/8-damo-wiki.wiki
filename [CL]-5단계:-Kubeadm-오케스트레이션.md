@@ -673,6 +673,22 @@ DB Worker:  t4g.xlarge  $0.1664/hr (Linux)
     → 전부 1개씩 추가해도 2.5Gi → 충분
 </code></pre>
 
+<h3>2.2.4HPA (Horizontal Pod Autoscaler) 전략</h3>
+<p><strong>HPA 적용 대상</strong></p>
+
+서비스 | HPA 적용 | 이유
+-- | -- | --
+FE (Next.js) | 👌 | Stateless, 복제 가능
+BE (Spring) | 👌 | Stateless, 복제 가능
+AI (FastStream) | 👌 | Stateless, 복제 가능
+MongoDB | 🚫 | Stateful, 데이터 동기화 없이 복제 불가. 스케일링 시 Replica Set 별도 구성 필요
+Redis | 🚫 | Stateful, 인메모리 데이터 복제 불가. 스케일링 시 Sentinel/Cluster 별도 구성 필요
+Kafka | 🚫 | Stateful, 단일 브로커 상태에서 복제 불가. 스케일링 시 Multi-Broker 별도 구성 필요
+
+
+<p>핵심 원칙: <strong>AI &gt; FE &gt; BE</strong> 순으로 보호 우선순위. AI는 가장 빠르게 증설, 가장 늦게 감축. FE는 접속 폭주 대비 한번에 많이 증설. BE는 Pod가 무거우므로 안정적으로 1개씩.</p>
+<!-- notionvc: 76a15ae7-b9d9-4c6c-b8e6-665946fa86af -->
+
 ## 2.3 클러스터 구성 기술 선택 이유
 
 ### 2.3.1 CNI 선정
