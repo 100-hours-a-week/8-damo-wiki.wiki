@@ -306,19 +306,19 @@ RunPod 기반 회식 추천 요청
     - 서비스 파드 실행
     - AZ-A, AZ-C
     - 산정 근거
-        - dev, prod 가용 영역 수준의 분리
-        - 물리적인 고가용성(위의 아키텍처가 prod라는 기준)
+        - Application 서비스와 DB+kafka 서비스의 효율적인 리소스 분배를 위한 Worker Node 분리
 
 ---
 
 ### 2.2.2 노드 구성 이유
 
-1. **V3 아키텍처 최소 구성**
+1) **V3 아키텍처 최소 구성**
+
     - Master Node 1대
         - 클러스터 상태 관리 및 제어
     - Worker Node 2대
         - 실제 서비스 실행 담당
-2. **Master Node가 1대인 이유**
+2) **Master Node가 1대인 이유**
 
 V3 아키텍처는 Kubeadm 기반의 쿠버네티스 환경 구축이 목표
 
@@ -330,23 +330,21 @@ V3 아키텍처는 Kubeadm 기반의 쿠버네티스 환경 구축이 목표
 
 k8s 학습 및 안정적인 아키텍처 구축 및 운영이 주요 목표인 만큼 단일 Master Node로 관련 경험을 확보한 이후에 추후 Master Node HA 확장을 계획
 
-1. **Worker Node가 2대인 이유**
+3) **Worker Node가 2대인 이유**
 
-V2까지의 아키텍처는 VPC 기반으로 dev, prod 환경 분리를 구성
+Application 서버들과 DB(Mongo, Redis)+Kafka 서버들은 트래픽이 몰렸을 때 많이 사용하는 리소스가 차이가 있다고 판단
 
-해당 구조를 유지할 경우
+하나의 Worker Node 모든 서비스들을 올릴 경우 특정 서비스의 리소스 독점으로 인해 다른 서비스들이 정상적으로 작동하지 않을 수 있다고 판단
 
-- dev, prod의 VPC 분리는 자동으로 멀티 클러스터 구성이 따라옴
-- 비용, 운영 비용 등을 고려하면 적합하지 않다고 판단
+Worker Node 분리
 
-그럼에도 dev, prod 환경의 어느 정도 분리는 필요하다고 판단
-
-- 2개의 Worker Node를 도입하여 각각을 dev, prod 용으로 사용
-- 클러스터 내에서는 Namespace를 기반으로 논리적으로 분리
-
-물리적 HA를 위해서 추후에 멀티 AZ를 Prod 환경에 도입 계획
+- 물리적으로 2개의 Worker Node로 구성하여 APP, DB 용으로 분리
+- 비슷한 리소스 사용 흐름을 보여주는 서비스와 Stateful, Stateless 서비스들끼리 Worker Node에 분리
+- Pod를 실제로 배치할 때는 NodeSelector, NodeAffinity, Taint(미정)를 활용하여 특정 Worker Node에 배치
 
 → 비용, 운영 난이도를 고려하여 현실적으로 구성하되 확장 및 기본적인 구조는 갖추기 위한 타협점
+
+dev / prod 환경 분리, 멀티 Worker Node 분리, HA를 위한 AZ 분리 등은 추후 팀 상황에 맞춰서 선택적으로 도입해볼 예정
 
 ---
 
