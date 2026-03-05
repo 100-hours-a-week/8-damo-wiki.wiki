@@ -304,7 +304,7 @@ RunPod 기반 회식 추천 요청
 - Worker Node
     - 2대
     - 서비스 파드 실행
-    - AZ-A, AZ-C
+    - AZ-A
     - 산정 근거
         - Application 서비스와 DB+kafka 서비스의 효율적인 리소스 분배를 위한 Worker Node 분리
 
