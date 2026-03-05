@@ -243,6 +243,52 @@ kubectl rollout undo deployment/&lt;name&gt;
 # 2. 클러스터 아키텍처
 <img width="594" height="670" alt="스크린샷 2026-03-04 오후 2 32 00" src="https://github.com/user-attachments/assets/0107957f-c0ad-4e73-95a7-8ccea5e49cb1" />
 
+### **2.1 데이터 흐름**
+
+사용자 요청부터 데이터 처리, 그리고 외부 AI 연동 2가지 트래픽 흐름 정리
+
+**2.2.1 사용자 서비스 트래픽 (Inbound Path)**
+
+사용자가 웹에 접속하여 백엔드 API를 호출하는 경로
+
+1. **User Access**
+    - 사용자가 웹 도메인으로 접속
+2. **CDN, DNS:** 
+    - `Route 53`을 거쳐 `CloudFront`가 정적 리소스의 경우 S3, 그 외 동적 요청의 경우 ALB로 전송
+3. **Application Load Balancer**
+    - 동적 요청은 `AWS ALB`로 전달됨
+    - ALB는 APP pod가 위치한 워커 노드에 트래픽 전달
+4. **Cluster Entry**
+    - ALB는 워커 노드의 `NodePort(30080)`로 트래픽을 전달
+5. **Ingress Routing**
+    - `Nginx Ingress Controller`가 패킷을 수신하여 경로(/api, /ai 등)를 분석하여 내부 Service로 라우팅
+6. **Application Processing**
+    - BE, FE, AI 각 파드가 요청 처리
+7. **Persistence**
+    - 데이터 저장이 필요한 경우 `Private Subnet`의 `RDS(MySQL)`
+    - 또는 설계상 DB Node에 올라가는 Pod(Kafka, MongoDB, Redis..)에 내부적으로 접근
+
+---
+
+**2.1.2 AI 추천 트래픽**
+
+RunPod 기반 회식 추천 요청
+
+1. **Aysnc Trigger**
+    - `Backend` 에서 Kafka에 회식 추천 Topic Produce - (Non-blocking)
+2. **Faststream:** 
+    - `Faststream` 은 내부적으로 Kafka에서 회식 추천 Consume
+    - 추천 로직을 검수하고  사용자 페르소나를 기반으로 실제 추천 로직 Produce
+3. **External Inference**
+    - `RunPod` 은 실제 추천 로직 이벤트를 Consume
+4. **RunPod Ingress**
+    - `RunPod` 은 Kafka 서비스를 바라보는 NLB를 통해 Kafka 서비스에 접근
+5. **Runpod Result Callback**
+    - `RunPod` 서버가 요청을 처리하고 최종 응답을 이벤트(회식 확정)로 Produce
+6. **Final Result Callback**
+    - `Backend` 서버는 회식 확정 이벤트를 Consume
+    - DB업데이트 및 최종 응답 반환
+
 ## 2.2 클러스터 토폴로지 및 노드 구성
 
 ### 2.2.1 노드 구성
