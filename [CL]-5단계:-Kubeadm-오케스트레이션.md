@@ -241,7 +241,8 @@ kubectl rollout undo deployment/&lt;name&gt;
 </ol>
 
 # 2. 클러스터 아키텍처
-<img width="594" height="670" alt="스크린샷 2026-03-04 오후 2 32 00" src="https://github.com/user-attachments/assets/0107957f-c0ad-4e73-95a7-8ccea5e49cb1" />
+<img width="594" height="670" alt="스크린샷 2026-03-05 오후 2 42 05" src="https://github.com/user-attachments/assets/815360b1-22d7-4ca4-bef2-c5e475d9af6f" />
+
 
 ### **2.1 데이터 흐름**
 
