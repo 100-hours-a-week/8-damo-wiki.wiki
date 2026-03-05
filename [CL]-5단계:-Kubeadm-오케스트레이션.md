@@ -348,40 +348,330 @@ dev / prod 환경 분리, 멀티 Worker Node 분리, HA를 위한 AZ 분리 등�
 
 ---
 
-### 2.2.3 노드별 역할
+<h3>2.2.3 노드, 서비스 배치 전략 및 리소스 할당</h3>
+<p><strong>메모리 및 CPU 측정</strong></p>
+<ul>
+<li>
+<p>be, fe, ai는 dev 서버에서 메모리 측정 (prod 서버 정비중)</p>
+</li>
+<li>
+<p>mongodb, redis, kafka는 따로 idle 상태만 정한 후</p>
+</li>
+<li>
+<p>mongodb, redis만 실 데이터를 dev 서버에서 측정</p>
+</li>
+<li>
+<p>be</p>
+<img width="1788" height="192" alt="image" src="https://github.com/user-attachments/assets/8638ce1c-cafa-4b98-a178-a427fc3f6e4f" />
+</li>
+<li>
+<p>fe</p>
+<img width="1604" height="186" alt="image" src="https://github.com/user-attachments/assets/086f86b8-a01b-40c4-a910-b6e22f9cb402" />
+</li>
+<li>
+<p>ai</p>
+<img width="1776" height="190" alt="image" src="https://github.com/user-attachments/assets/9be1da6b-f530-4d62-b65c-390181759741" />
+</li>
+<li>
+<p>db+kafka (idle)</p>
+<details>
+<summary>docker-compose.yml</summary>
+<div markdown="1">
+<pre><code class="language-bash">services:
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    ports:
+      - &quot;27017:27017&quot;
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: passWord
+    volumes:
+      - mongodb_data:/data/db
 
-### 2.2.4 복제 및 배치 전략
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    ports:
+      - &quot;6379:6379&quot;
 
-애플리케이션 서버는 `Replica: 2가` 기본 설정 값
+  kafka-kraft:
+    image: confluentinc/cp-kafka:8.1.1
+    container_name: kafka-kraft
+    ports:
+      - &quot;9092:9092&quot;
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-kraft:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://kafka-kraft:29092,CONTROLLER://kafka-kraft:29093,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-kraft:29093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
 
-`nodeAffinity, nodeSelector` 설정을 기반으로 dev, prod 애플리케이션을 분리하여 Worker Node에 배치
+volumes:
+  mongodb_data:
+</code></pre>
+</div>
+</details>
+<img width="1002" height="100" alt="image" src="https://github.com/user-attachments/assets/b132fe49-1384-4fb9-941c-569e7e53d7c8" />
+<img width="1534" height="132" alt="image" src="https://github.com/user-attachments/assets/1c4d3e0d-78ae-4e1e-9045-c22d6770f04c" />
+</li>
+<li>
+<p>mongodb data</p>
+<img width="1078" height="372" alt="image" src="https://github.com/user-attachments/assets/437e4635-c648-4759-8194-7188482bdd02" />
+</li>
+<li>
+<p>redis data</p>
+<img width="1012" height="128" alt="image" src="https://github.com/user-attachments/assets/1297ab07-8191-487b-933f-97b3d8236cc8" />
+</li>
+</ul>
+<hr>
+<p><strong>리소스 요청·제한 및 노드 사이징</strong></p>
+<p><strong>설계 원칙</strong></p>
+<p>각 Pod 별로 적절하게 리소스를 할당하고 제한해야 Worker Node 안에서 효율적인 리소스 활용 가능. 너무 타이트하거나 너무 여유롭게 설정하면 서비스 운영 불편함 및 리소스 낭비가 발생할 수 있으므로 초기에 실측 기반으로 설정하고 운영하면서 지속적으로 튜닝</p>
+<ul>
+<li>CPU Limit을 너무 타이트하게 걸면 GC/이벤트루프/스레드 처리에서 쓰로틀링으로 p95/p99 지연이 급증할 수 있음</li>
+<li>Spring/Node/Python 모두 메모리 Limit을 정했다면 앱 내부 힙/버퍼도 그에 맞게 같이 제한해야 함</li>
+<li>메모리는 Limit을 넘으면 OOM Kill로 즉시 Pod가 종료됨</li>
+<li>CPU는 Limit을 넘으면 쓰로틀링(느려짐)만 발생하고 Pod는 유지됨</li>
+</ul>
+<hr>
+<p><strong>서비스별 Request / Limit</strong></p>
+<p><strong>1. FE (Next.js)</strong></p>
+<p><strong>실측</strong>: 170MiB (idle)</p>
+<p>Node 기반으로 순간 CPU 스파이크가 발생하며, 메모리는 비교적 안정적. 단 SSR과 이미지 최적화 로직이 서버에서 실행되므로 CPU 활용도가 높은 편</p>
 
-- FE (Next.js) / BE (Spring):
-    - Pod 수
-        - 각 2개
-    - 근거
-        1. SPOF를 예방하고 장애 발생 시 즉각적인 Failover 가능
-        2. 배포 시 파드를 하나씩 교체하는 롤링 업데이트 수행을 위해
-    - 배치
-        - 서버 버전(dev, prod)에 따라 `nodeAffinity` 를 기반으로 다른 워커 노드에 배포
-- AI(fastStream + asgi):
-    - Pod 수
-        - 2개
-    - 근거:
-        - 추천 로직 검수(신규 추천/재추천), 데이터 필터링, GPU 서버 연결 요청, 페르소나 업데이트, 영수증 검수 등 프로젝트 메인 로직을 담당
-        - 그 만큼 메모리 점유 및 I/O 대기 시간을 상대적으로 높을 수 있기에 이를 미리 고려하여 동시에 수행 가능한 백그라운드 용량 확보
-    - 배치
-        - 서버 버전(dev, prod)에 따라 `nodeAffinity` 를 기반으로 다른 워커 노드에 배포
-- Kafka(kraft), MongoDB, Redis
-    - Pod 수
-        - 각 1개
-    - 근거
-        - 아직 Multi 브로커 및 컨슈머, DB 분산 서버, Redis(Sentinel, 클러스터)에 대한 풀스택과의 결정이 정해지지 않음
-        - 애플리케이션 서버와 다르게 상태가 중요한 서비스들인 만큼 분산에 대한 보수적인 접근
-        - 추후 팀 전체적으로 특정 서비스의 분산을 결정하면 그 때 pod 수를 늘리는 방식으로 계획
-    - 배치
-        - 단일 VPC에 배치하는 만큼 dev, prod 공용으로 쓸지 개별 서버 별로 쓸지 고민 중
-        - 특히 MongoDB는 동일한 식당 정보나 유저 페르소나를 dev, prod가 같이 쓰고 있기 때문에 분리에 대한 고민
+리소스 | Request | Limit | 산정 근거
+-- | -- | -- | --
+CPU | 200m | 1000m | SSR 렌더링이 CPU 바운드. 순간 스파이크에 대비하여 Limit을 Request의 5배로 설정. 부하 테스트에서 FE가 BE보다 먼저 CPU 부하가 걸린 것을 반영
+Memory | 170Mi | 512Mi | 실측 170Mi 기준. SSR 동시 요청 시 증가하지만 렌더링 후 즉시 해제되어 스파이크가 크지 않음. 3배 여유
+
+<p><strong>애플리케이션 튜닝</strong>:</p>
+<pre><code class="language-yaml">env:
+  - name: NODE_OPTIONS
+    value: &quot;--max-old-space-size=384&quot;
+</code></pre>
+<p>JS 힙을 Memory Limit(512Mi)의 약 75%로 제한. 나머지는 힙 외 영역(버퍼, 네이티브, 스레드 등)이 사용</p>
+<hr>
+<p><strong>2. BE (Spring Boot)</strong></p>
+<p><strong>실측</strong>: 624MiB (idle)</p>
+<p>JVM 기반으로 idle 시점에 이미 힙 메모리를 상당량 점유. CPU를 잘 사용하는 편이며 GC/스레드 처리 때문에 CPU 쓰로틀링이 응답 지연에 직접 영향</p>
+
+리소스 | Request | Limit | 산정 근거
+-- | -- | -- | --
+CPU | 500m | 2000m | API 요청 처리 + DB 쿼리 + GC 동시 수행. 쓰로틀링 시 GC 지연이 응답 지연으로 이어지므로 Limit을 여유 있게 설정
+Memory | 624Mi | 1.5Gi | 실측 624Mi. JVM 힙 증가 + GC 전 객체 누적 + 네이티브 메모리(NIO 버퍼, 스레드 스택) 감안하여 약 2.4배
+
+
+<p><strong>애플리케이션 튜닝</strong>:</p>
+<pre><code class="language-yaml">env:
+  - name: JAVA_TOOL_OPTIONS
+    value: &quot;-XX:MaxRAMPercentage=70 -XX:InitialRAMPercentage=50 -XX:+UseContainerSupport&quot;
+</code></pre>
+
+JVM 옵션 | 설명
+-- | --
+MaxRAMPercentage=70 | 컨테이너 메모리의 70%를 최대 힙(Xmx)으로 설정. 나머지 30%는 네이티브 버퍼, 스레드 스택 등이 사용
+InitialRAMPercentage=50 | 시작 시 힙(Xms)을 50%로 설정. 초기 GC 부담 감소
+UseContainerSupport | JVM이 컨테이너 cgroup 제한을 인식하여 힙/GC/스레드를 컨테이너 기준으로 계산
+
+
+<p><strong>애플리케이션 튜닝</strong>:</p>
+<pre><code class="language-yaml">environment:
+  KAFKA_HEAP_OPTS: &quot;-Xms1g -Xmx1g&quot;
+</code></pre>
+<p>Limit 3Gi 중 힙 1Gi, 나머지 2Gi는 OS 페이지캐시가 활용. 페이지캐시가 넉넉할수록 컨슈머 읽기 시 디스크 I/O 감소</p>
+<hr>
+<p><strong>3. AI (FastStream + ASGI)</strong></p>
+<p><strong>실측</strong>: 157.5MiB (idle)</p>
+<p>Python 기반으로 기본적으로 가벼움. 실제 LLM 추론은 RunPod(GPU)에서 처리되므로 AI Pod는 Kafka 메시지 수신 → RunPod 요청 → 결과 대기의 오케스트레이터 역할. 단 워커 수/동시 처리/내부 전처리로 메모리가 뛸 수 있음</p>
+
+리소스 | Request | Limit | 산정 근거
+-- | -- | -- | --
+CPU | 300m | 1500m | I/O 대기 위주이지만 데이터 전처리, 필터링, 페르소나 매칭 시 CPU 사용. ASGI 워커 수에 비례
+Memory | 160Mi | 512Mi | 실측 157Mi. 추천 로직 실행 시 식당 데이터 로딩/필터링으로 스파이크 가능. 약 3배
+
+
+<p><strong>추가 고려 사항</strong>:</p>
+<ul>
+<li>ASGI 워커를 늘리면 CPU/메모리 둘 다 비례 증가</li>
+<li>워커 수를 2로 두면 Request도 그만큼 상향 필요</li>
+</ul>
+<hr>
+<p><strong>4. Kafka (KRaft, 단일 브로커)</strong></p>
+<p><strong>실측</strong>: 354.1MiB (idle)</p>
+<p>JVM 기반으로 힙 + OS 페이지캐시가 핵심 메모리 소비 요인. 페이지캐시는 로그 세그먼트를 메모리에 캐시하여 컨슈머 읽기 성능을 높이므로 RAM이 여유로울수록 유리</p>
+
+리소스 | Request | Limit | 산정 근거
+-- | -- | -- | --
+CPU | 500m | 2000m | 브로커 메시지 수신/전달, 로그 압축, 리플리케이션 처리. 메시지 처리량에 비례
+Memory | 1Gi | 3Gi | 실측 354Mi이지만 JVM 힙(1~1.5Gi 권장) + OS 페이지캐시를 확보해야 Kafka 성능이 나옴. 힙은 Limit의 40~50%로 설정
+
+
+<p><strong>애플리케이션 튜닝</strong>:</p>
+<pre><code class="language-yaml">environment:
+  KAFKA_HEAP_OPTS: &quot;-Xms1g -Xmx1g&quot;
+</code></pre>
+<p>Limit 3Gi 중 힙 1Gi, 나머지 2Gi는 OS 페이지캐시가 활용. 페이지캐시가 넉넉할수록 컨슈머 읽기 시 디스크 I/O 감소</p>
+<hr>
+<p><strong>5. MongoDB</strong></p>
+<p><strong>실측</strong>: 71.3MiB (idle, 데이터 7MB)</p>
+<p>WiredTiger 스토리지 엔진이 자주 조회되는 데이터를 메모리 캐시에 적재. 데이터가 쌓이면 캐시 크기가 비례하여 증가하므로 Limit을 타이트하게 잡으면 OOM 위험</p>
+
+
+리소스 | Request | Limit | 산정 근거
+-- | -- | -- | --
+CPU | 500m | 2000m | 쿼리 처리, 인덱스 스캔, WiredTiger 압축/해제. 읽기 분산(Replica Set) 시 Secondary도 동일
+Memory | 512Mi | 2Gi | 실측 71Mi이지만 현재 데이터가 7MB로 거의 빈 상태. 운영 시 WiredTiger 캐시가 데이터에 비례하여 증가. cacheSizeGB를 Limit에 맞춰 제한
+
+<p><strong>애플리케이션 튜닝</strong>:</p>
+<pre><code class="language-yaml">args: [&quot;--replSet&quot;, &quot;rs0&quot;, &quot;--wiredTigerCacheSizeGB&quot;, &quot;1&quot;]
+</code></pre>
+<p>Limit 2Gi 중 WiredTiger 캐시를 1Gi로 제한. 나머지는 연결 관리, 인덱스, 내부 버퍼 등이 사용. cacheSizeGB를 설정하지 않으면 WiredTiger가 가용 메모리의 50%를 자동으로 가져가서 OOM 위험</p>
+<hr>
+<p><strong>6. Redis</strong></p>
+<p><strong>실측</strong>: 12.6MiB (idle, 데이터 1.7MB)</p>
+<p>인메모리 DB로 저장 데이터가 곧 메모리 사용량. Request와 Limit을 같게 설정하여 메모리를 확실히 보장하고, 반드시 maxmemory를 설정하여 OOM 방지</p>
+
+리소스 | Request | Limit | 산정 근거
+-- | -- | -- | --
+CPU | 100m | 500m | 단순 키-밸류 연산이라 CPU 사용량 낮음. 캐시 히트율이 높으면 거의 안 씀
+Memory | 512Mi | 512Mi | Request = Limit으로 설정. 인메모리 DB 특성상 메모리가 보장되지 않으면 데이터 유실 위험. 실측 13Mi이지만 세션/캐시 데이터 증가 대비
+
+<p>Redis는 Request = Limit을 같게 잡는 것이 운영 관례. 다른 Pod에 의해 메모리가 잠식되면 캐시 데이터가 eviction되거나 OOM으로 유실될 수 있음</p>
+<p><strong>애플리케이션 튜닝</strong>:</p>
+<pre><code class="language-yaml">args: [&quot;--maxmemory&quot;, &quot;450mb&quot;, &quot;--maxmemory-policy&quot;, &quot;allkeys-lru&quot;]
+</code></pre>
+
+설정 | 설명
+-- | --
+maxmemory 450mb | Limit(512Mi)의 약 88%. 나머지는 Redis 내부 오버헤드, 복제 버퍼 등
+allkeys-lru | 메모리 한도 도달 시 가장 오래 안 쓴 키부터 자동 삭제. 캐시 용도에 적합
+
+<hr>
+<p><strong>리소스 설정 요약</strong></p>
+
+서비스 | CPU Req | CPU Limit | Mem Req | Mem Limit | 주요 튜닝
+-- | -- | -- | -- | -- | --
+FE | 200m | 1000m | 170Mi | 512Mi | --max-old-space-size=384
+BE | 500m | 2000m | 624Mi | 1.5Gi | MaxRAMPercentage=70, UseContainerSupport
+AI | 300m | 1500m | 160Mi | 512Mi | ASGI 워커 수에 따라 조정
+Kafka | 500m | 2000m | 1Gi | 3Gi | KAFKA_HEAP_OPTS="-Xms1g -Xmx1g"
+MongoDB | 500m | 2000m | 512Mi | 2Gi | --wiredTigerCacheSizeGB 1
+Redis | 100m | 500m | 512Mi | 512Mi | --maxmemory 450mb --maxmemory-policy allkeys-lru
+
+<hr>
+<p><strong>노드 사이징</strong></p>
+<p><strong>단일 AZ, App/DB 역할 분리 (2노드)</strong></p>
+<pre><code>Worker Node 1 (AZ-A, role: app)        Worker Node 2 (AZ-A, role: db)
+
+├── FE ×2                               ├── MongoDB
+├── BE ×2                               ├── Redis
+├── AI ×2                               ├── Kafka
+├── Ingress Controller                  └── Stateful 전용
+└── Stateless 전용                       
+</code></pre>
+<p><strong>구성 선택 근거</strong></p>
+
+항목 | 선택 | 이유
+-- | -- | --
+AZ 구성 | 단일 AZ (AZ-A) | AZ 장애 확률이 극히 낮고, cross-AZ 트래픽 비용 제거. App↔DB 간 네트워크 지연 최소화
+노드 분리 | App / DB 역할 분리 | App(CPU 위주, HPA 스케일링)과 DB(메모리 위주, Stateful)는 리소스 사용 패턴이 다름. 같은 노드에 두면 서로 리소스 경합 발생
+App Replica 2 | 동일 노드 내 2개 | SPOF 방지 + 롤링 업데이트 수행 가능. 단일 노드이므로 노드 장애 시 전체 영향은 있으나, Pod 레벨 장애에는 대응 가능
+
+**Multi-AZ를 적용하지 않는 이유**
+
+- AWS AZ 장애 발생 빈도는 연간 0~1회 수준이며, 프로젝트 운영 기간 내 AZ 장애를 겪을 확률은 거의 0에 가까움
+- Multi-AZ 적용 시 cross-AZ 트래픽 비용이 발생하며($0.01/GB), App↔DB 간 통신 지연이 ~0.5ms → ~1-2ms로 증가
+- 동일 비용으로 노드 스펙을 상향하거나 리소스 여유를 확보하는 것이 실질적 안정성에 더 기여
+- 추후 트래픽 증가 시 Multi-AZ로 확장 가능
+
+---
+
+**App Worker Node (FE + BE + AI, 각 Replica 2)**
+
+```
+서비스 Request 합산 (Replica 2 기준):
+  FE  × 2:    400m CPU,    340Mi
+  BE  × 2:   1000m CPU,   1248Mi
+  AI  × 2:    600m CPU,    320Mi
+  ──────────────────────────────────
+  합계:      2000m CPU,   1908Mi ≈ 1.86 GiB
+
+서비스 Limit 합산:
+  FE  × 2:   2000m CPU,   1024Mi
+  BE  × 2:   4000m CPU,   3072Mi
+  AI  × 2:   3000m CPU,   1024Mi
+  ──────────────────────────────────
+  합계:      9000m CPU,   5120Mi ≈ 5.0 GiB
+
+K8s 시스템 (kubelet, kube-proxy, Calico, Ingress): ~500m CPU, ~1.0 GiB (클러스터 구축 후 실측값으로 교체 예정)
+
+Request 기준: 2.5 vCPU,  2.86 GiB
+Limit 기준:   9.5 vCPU,  6.0 GiB
+여유분 30%:   Limit × 1.3 = ~7.8 GiB
+
+→ 최소 4 vCPU, 8 GiB 이상
+```
+**DB Worker Node (Kafka + MongoDB + Redis)**
+
+```
+서비스 Request 합산:
+  Kafka:       500m CPU,   1024Mi
+  MongoDB:     500m CPU,    512Mi
+  Redis:       100m CPU,    512Mi
+  ──────────────────────────────────
+  합계:       1100m CPU,   2048Mi ≈ 2.0 GiB
+
+서비스 Limit 합산:
+  Kafka:      2000m CPU,   3072Mi
+  MongoDB:    2000m CPU,   2048Mi
+  Redis:       500m CPU,    512Mi
+  ──────────────────────────────────
+  합계:       4500m CPU,   5632Mi ≈ 5.5 GiB
+
+K8s 시스템: ~500m CPU, ~1.0 GiB
+
+Request 기준: 1.6 vCPU,  3.0 GiB
+Limit 기준:   5.0 vCPU,  6.5 GiB
+여유분 30%:   Limit × 1.3 = ~8.5 GiB
+
+→ 최소 4 vCPU, 16 GiB (Kafka 페이지캐시를 위해 메모리 여유 확보)
+```
+
+---
+
+**인스턴스 타입 선정**
+
+
+노드 | 인스턴스 | vCPU | 메모리 | 가격/hr | 선정 근거
+-- | -- | -- | -- | -- | --
+App Worker | t3.xlarge | 4 | 16 GiB | $0.208 | CPU Request 합산 2.5 vCPU로 t3.large(2 vCPU)에서는 스케줄링 불가. 16GiB 메모리로 HPA 스케일업 공간도 확보
+DB Worker | t3.xlarge | 4 | 16 GiB | $0.208 | Kafka 페이지캐시 + MongoDB WiredTiger 캐시가 RAM에 의존. 메모리가 여유로울수록 DB 성능 향상. Limit 합산 6.5GiB + 시스템 1GiB 고려
+
+<p><strong>월 비용</strong></p>
+<pre><code>App Worker: t4g.xlarge  $0.1664/hr (Linux)
+DB Worker:  t4g.xlarge  $0.1664/hr (Linux)
+────────────────────────────────
+합계:       $0.3328/hr × 730hr = ~$243/월
+</code></pre>
+<p><strong>HPA 스케일업 시 여유 공간</strong></p>
+<pre><code>App Worker (16 GiB):
+  현재 사용: 6.0 GiB (Limit 기준) + 1.0 GiB (시스템) = 7.0 GiB
+  남는 공간: ~9.0 GiB
+
+  HPA로 추가 가능:
+    FE 1개 추가: 512Mi   
+    BE 1개 추가: 1.5Gi   
+    AI 1개 추가: 512Mi   
+    → 전부 1개씩 추가해도 2.5Gi → 충분
+</code></pre>
 
 ## 2.3 클러스터 구성 기술 선택 이유
 
