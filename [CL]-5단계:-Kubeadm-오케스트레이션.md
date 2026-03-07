@@ -566,112 +566,119 @@ Kafka | 500m | 2000m | 1Gi | 3Gi | KAFKA_HEAP_OPTS="-Xms1g -Xmx1g"
 MongoDB | 500m | 2000m | 512Mi | 2Gi | --wiredTigerCacheSizeGB 1
 Redis | 100m | 500m | 512Mi | 512Mi | --maxmemory 450mb --maxmemory-policy allkeys-lru
 
-<hr>
-<p><strong>노드 사이징</strong></p>
-<p><strong>단일 AZ, App/DB 역할 분리 (2노드)</strong></p>
-<pre><code>Worker Node 1 (AZ-A, role: app)        Worker Node 2 (AZ-A, role: db)
+## 노드 사이징
 
-├── FE ×2                               ├── MongoDB
-├── BE ×2                               ├── Redis
-├── AI ×2                               ├── Kafka
-├── Ingress Controller                  └── Stateful 전용
-└── Stateless 전용                       
-</code></pre>
-<p><strong>구성 선택 근거</strong></p>
+### Multi-AZ, 혼합 배치 (2노드)
 
-항목 | 선택 | 이유
--- | -- | --
-AZ 구성 | 단일 AZ (AZ-A) | AZ 장애 확률이 극히 낮고, cross-AZ 트래픽 비용 제거. App↔DB 간 네트워크 지연 최소화
-노드 분리 | App / DB 역할 분리 | App(CPU 위주, HPA 스케일링)과 DB(메모리 위주, Stateful)는 리소스 사용 패턴이 다름. 같은 노드에 두면 서로 리소스 경합 발생
-App Replica 2 | 동일 노드 내 2개 | SPOF 방지 + 롤링 업데이트 수행 가능. 단일 노드이므로 노드 장애 시 전체 영향은 있으나, Pod 레벨 장애에는 대응 가능
+```
+Worker Node 1 (AZ-A)                    Worker Node 2 (AZ-C)
+├── FE                                  ├── FE
+├── BE                                  ├── BE
+├── AI                                  ├── AI
+├── MongoDB                             ├── MongoDB
+├── Redis                               ├── Redis
+├── Kafka                               ├── Kafka
+└── Stateless + Stateful 혼합            └── Stateless + Stateful 혼합
+```
 
-**Multi-AZ를 적용하지 않는 이유**
-- Multi-AZ 적용 시 cross-AZ 트래픽 비용이 발생하며($0.01/GB), App↔DB 간 통신 지연이 ~0.5ms → ~1-2ms로 증가
-- 동일 비용으로 노드 스펙을 상향하거나 리소스 여유를 확보하는 것이 실질적 안정성에 더 기여
-- AWS AZ 장애 발생 빈도는 연간 0~1회 수준이며, 프로젝트 운영 기간 내 AZ 장애를 겪을 확률은 거의 0에 가까움
-- 추후 트래픽 증가 시 Multi-AZ로 확장 가능
+### 구성 선택 근거
+
+| 항목 | 선택 | 이유 |
+| --- | --- | --- |
+| AZ 구성 | **Multi-AZ** (AZ-A + AZ-C) |   • 한쪽 AZ 장애 시에도 다른 AZ에서 전체 서비스 유지 가능 |
+| 배치 방식 | **혼합 배치** (Stateless + Stateful 동일 노드) |   • 워커 노드 2대 환경에서 역할 분리 시 한쪽 노드 장애 = 해당 역할 전체 다운
+  • 혼합 배치로 양쪽 모두 전체 서비스를 보유하여 노드 장애 시 서비스 연속성 확보 |
+| Replica 수 | 서비스당 1개 × 2노드 = 총 2개 |   • podAntiAffinity로 양쪽 노드에 분산 배치
+  • 한쪽 장애 시 나머지 노드에서 서비스 유지 |
+
+### 혼합 배치를 선택한 이유
+
+```
+역할 분리 (2노드):
+  Worker 1 (App): FE, BE, AI          ← 죽으면 서비스 전체 다운
+  Worker 2 (DB):  MongoDB, Redis, Kafka ← 죽으면 데이터 전체 다운
+  → 어느 쪽이 죽어도 전체 장애
+
+혼합 배치 (2노드):
+  Worker 1: FE, BE, AI, MongoDB, Redis, Kafka
+  Worker 2: FE, BE, AI, MongoDB, Redis, Kafka
+  → 한쪽이 죽어도 나머지에 모든 서비스 존재 → 서비스 유지
+```
+
+역할 분리는 노드가 100대 이상인 대규모 클러스터에서 리소스 경합을 줄이기 위한 전략
+
+2노드 환경에서는 오히려 SPOF(Single Point of Failure)를 만들기 때문에 혼합 배치가 적합
 
 ---
 
-**App Worker Node (FE + BE + AI, 각 Replica 2)**
-
-```
-서비스 Request 합산 (Replica 2 기준):
-  FE  × 2:    400m CPU,    340Mi
-  BE  × 2:   1000m CPU,   1248Mi
-  AI  × 2:    600m CPU,    320Mi
-  ──────────────────────────────────
-  합계:      2000m CPU,   1908Mi ≈ 1.86 GiB
-
-서비스 Limit 합산:
-  FE  × 2:   2000m CPU,   1024Mi
-  BE  × 2:   4000m CPU,   3072Mi
-  AI  × 2:   3000m CPU,   1024Mi
-  ──────────────────────────────────
-  합계:      9000m CPU,   5120Mi ≈ 5.0 GiB
-
-K8s 시스템 (kubelet, kube-proxy, Calico, Ingress): ~500m CPU, ~1.0 GiB (클러스터 구축 후 실측값으로 교체 예정)
-
-Request 기준: 2.5 vCPU,  2.86 GiB
-Limit 기준:   9.5 vCPU,  6.0 GiB
-여유분 30%:   Limit × 1.3 = ~7.8 GiB
-
-→ 최소 4 vCPU, 8 GiB 이상
-```
-**DB Worker Node (Kafka + MongoDB + Redis)**
+### Worker Node 1 (AZ-A) / Worker Node 2 (AZ-C) — 동일 구성
 
 ```
 서비스 Request 합산:
+  FE:          200m CPU,    170Mi
+  BE:          500m CPU,    624Mi
+  AI:          300m CPU,    160Mi
   Kafka:       500m CPU,   1024Mi
   MongoDB:     500m CPU,    512Mi
   Redis:       100m CPU,    512Mi
   ──────────────────────────────────
-  합계:       1100m CPU,   2048Mi ≈ 2.0 GiB
+  합계:       2100m CPU,   3002Mi ≈ 2.93 GiB
 
 서비스 Limit 합산:
+  FE:         1000m CPU,    512Mi
+  BE:         2000m CPU,   1536Mi
+  AI:         1500m CPU,    512Mi
   Kafka:      2000m CPU,   3072Mi
   MongoDB:    2000m CPU,   2048Mi
   Redis:       500m CPU,    512Mi
   ──────────────────────────────────
-  합계:       4500m CPU,   5632Mi ≈ 5.5 GiB
+  합계:       9000m CPU,   8192Mi = 8.0 GiB
 
-K8s 시스템: ~500m CPU, ~1.0 GiB
+K8s 시스템 (kubelet, kube-proxy, Calico, Ingress): ~500m CPU, ~1.0 GiB
+(클러스터 구축 후 실측값으로 교체 예정)
 
-Request 기준: 1.6 vCPU,  3.0 GiB
-Limit 기준:   5.0 vCPU,  6.5 GiB
-여유분 30%:   Limit × 1.3 = ~8.5 GiB
+Request 기준: 2.6 vCPU,  3.93 GiB
+Limit 기준:   9.5 vCPU,  9.0 GiB
+여유분 30%:   Limit × 1.3 = ~11.7 GiB
 
-→ 최소 4 vCPU, 16 GiB (Kafka 페이지캐시를 위해 메모리 여유 확보)
+→ 최소 4 vCPU, 16 GiB 이상
 ```
 
----
+### 인스턴스 타입 선정
 
-**인스턴스 타입 선정**
+| 노드 | AZ | 인스턴스 | vCPU | 메모리 | 가격/hr | 선정 근거 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Worker 1 | AZ-A | t4g.xlarge | 4 | 16 GiB | $0.1734 |   • CPU Request 2.6 vCPU로 t3.large(2 vCPU) 불가 
+  • Kafka 페이지캐시 + MongoDB WiredTiger 캐시를 위한 메모리 여유 확보 |
+| Worker 2 | AZ-C | t4g.xlarge | 4 | 16 GiB | $0.1734 |   • Worker 1과 동일 구성
+  • 양쪽 동일 스펙으로 운영 단순화 |
 
+### 월 비용
 
-노드 | 인스턴스 | vCPU | 메모리 | 가격/hr | 선정 근거
--- | -- | -- | -- | -- | --
-App Worker | t3.xlarge | 4 | 16 GiB | $0.208 | CPU Request 합산 2.5 vCPU로 t3.large(2 vCPU)에서는 스케줄링 불가. 16GiB 메모리로 HPA 스케일업 공간도 확보
-DB Worker | t3.xlarge | 4 | 16 GiB | $0.208 | Kafka 페이지캐시 + MongoDB WiredTiger 캐시가 RAM에 의존. 메모리가 여유로울수록 DB 성능 향상. Limit 합산 6.5GiB + 시스템 1GiB 고려
+```
+Worker 1: t4g.xlarge (Ubuntu Pro)  $0.1734/hr
+Worker 2: t4g.xlarge (Ubuntu Pro)  $0.1734/hr
+────────────────────────────────────────────
+합계:     $0.3468/hr × 730hr = ~$253/월
+```
 
-<p><strong>월 비용</strong></p>
-<pre><code>App Worker: t4g.xlarge  $0.1664/hr (Linux)
-DB Worker:  t4g.xlarge  $0.1664/hr (Linux)
-────────────────────────────────
-합계:       $0.3328/hr × 730hr = ~$243/월
-</code></pre>
-<p><strong>HPA 스케일업 시 여유 공간</strong></p>
-<pre><code>App Worker (16 GiB):
-  현재 사용: 6.0 GiB (Limit 기준) + 1.0 GiB (시스템) = 7.0 GiB
-  남는 공간: ~9.0 GiB
+### HPA 스케일업 시 여유 공간
 
-  HPA로 추가 가능:
-    FE 1개 추가: 512Mi   
-    BE 1개 추가: 1.5Gi   
-    AI 1개 추가: 512Mi   
-    → 전부 1개씩 추가해도 2.5Gi → 충분
-</code></pre>
+```
+각 Worker Node (16 GiB):
+  현재 사용: 8.0 GiB (Limit 기준) + 1.0 GiB (시스템) = 9.0 GiB
+  남는 공간: ~7.0 GiB
 
+  스케줄러는 Request 기준으로 배치:
+    현재 Request: 2.93 GiB + 1.0 GiB (시스템) = 3.93 GiB
+    남는 공간: ~12 GiB (Request 기준) → 스케줄링 여유 충분
+
+  HPA로 추가 가능 (한 노드 기준):
+    FE 1개 추가:  170Mi Request
+    BE 1개 추가:  624Mi Request
+    AI 1개 추가:  160Mi Request
+    → 전부 1개씩 추가해도 954Mi → 충분한 여유
+```
 <h3>2.2.4HPA (Horizontal Pod Autoscaler) 전략</h3>
 <p><strong>HPA 적용 대상</strong></p>
 
@@ -743,92 +750,118 @@ damo 서비스는 회식 장소 추천 앱으로, 다음과 같은 트래픽 패
 
 <p>AI Pod를 늘려도 실제 추천 속도는 RunPod GPU 처리 성능에 의존. HPA는 AI Pod의 동시 요청 수용량을 확보하는 역할이며, RunPod 측 스케일링(Serverless GPU 등)도 병행 고려 필요</p>
 <hr>
-<p><strong>Replica 수 설정</strong></p>
-<p><strong>노드 여유 공간 기반 max 산정</strong></p>
-<pre><code>Worker Node 1 (8GiB, Stateful 포함):
-  현재 Limit 합계 + 시스템: 5.17 GiB
-  남는 공간: ~2.83 GiB
-  추가 가능: FE(350Mi) + AI(512Mi) 또는 BE(1.2Gi) 1개
+## Replica 수 설정
 
-Worker Node 2 (8GiB, Stateless):
-  현재 Limit 합계 + 시스템: 3.04 GiB
-  남는 공간: ~4.96 GiB
-  추가 가능: FE(350Mi) + BE(1.2Gi) + AI(512Mi) 각 1개
-</code></pre>
+### 노드 여유 공간 기반 max 산정
 
-<p><strong>Replica 설정</strong></p>
+```
+Worker Node 1·2 (16 GiB, 혼합 배치 — 동일 구성):
+  현재 Limit 합계: 8.0 GiB (FE 512Mi + BE 1.5Gi + AI 512Mi + Kafka 3Gi + MongoDB 2Gi + Redis 512Mi)
+  K8s 시스템:      ~1.0 GiB
+  합계:            ~9.0 GiB
+  남는 공간:       ~7.0 GiB (Limit 기준)
 
-서비스 | min | max | 근거
--- | -- | -- | --
-FE | 2 | 4 | 기본 2 (각 노드 1). SSR Pod가 가벼워(Limit 350Mi) 양쪽 노드에 각 1개씩 추가 가능
-BE | 2 | 3 | 기본 2. BE Pod Limit이 1.2Gi로 커서 노드 여유상 최대 1개만 추가 가능
-AI | 2 | 3 | 기본 2. 추천 기능 보호를 위해 최대 1개 추가 가능. scaleDown을 늦춰 안정적 유지
-<hr>
-<p><strong>스케일링 동작 설정</strong></p>
+  스케줄러는 Request 기준으로 배치:
+    현재 Request: 2.93 GiB + 1.0 GiB (시스템) = 3.93 GiB
+    남는 공간: ~12 GiB (Request 기준) → 스케줄링 여유 충분
 
-항목 | FE | BE | AI | 설정 근거
--- | -- | -- | -- | --
-scaleOut 판단 | 30초 | 30초 | 15초 | AI는 투표 마감 후 추천 요청이 몰리므로 가장 빠르게 대응
-scaleOut 단위 | 2개 | 1개 | 1개 | FE는 가벼워서 한번에 2개 추가 가능. BE/AI는 무거워서 1개씩
-scaleIn 판단 | 5분 | 5분 | 10분 | AI는 추천이 간헐적으로 들어오므로 쉽게 줄이지 않음. FE/BE는 피크 후 안정화되면 감축
-scaleIn 단위 | 1개 | 1개 | 1개 | 모든 서비스 1개씩 안전하게 감축
+  한 노드당 추가 가능 (Limit 기준):
+    FE(512Mi) + BE(1.5Gi) + AI(512Mi) = 2.5 GiB → 충분 (4.5 GiB 잔여)
+    추가로 FE 1개(512Mi) 더 가능 → 총 3.0 GiB 사용, 4.0 GiB 잔여
+```
 
-<p>scaleIn을 급격하게 하면 피크가 다시 올 때 cold start(특히 Spring 부팅 ~30초)로 응답 지연 발생. 여유 있게 감축</p>
+### Replica 설정
 
-<hr>
-스케일링 시나리오
+| 서비스 | min | max | 근거 |
+| --- | --- | --- | --- |
+| **FE** | 2 | 6 | 기본 2 (podAntiAffinity로 각 노드 1). SSR Pod가 가벼워(Limit 512Mi) 노드당 2개 추가 가능 |
+| **BE** | 2 | 4 | 기본 2. BE Pod Limit이 1.5Gi로 크지만 16GiB 노드에서 노드당 1개 추가 가능 |
+| **AI** | 2 | 4 | 기본 2. 추천 기능 보호를 위해 노드당 1개 추가 가능. scaleIn을 늦춰 안정적 유지 |
+
+---
+
+**스케일링 동작 설정** 
+
+| 항목 | FE | BE | AI | 설정 근거 |
+| --- | --- | --- | --- | --- |
+| **scaleOut 판단** | 30초 | 30초 | **15초** | AI는 투표 마감 후 추천 요청이 몰리므로 가장 빠르게 대응 |
+| **scaleOut 단위** | **2개** | 1개 | 1개 | FE는 가벼워서 한번에 2개 추가 가능. BE/AI는 무거워서 1개씩 |
+| **scaleIn 판단** | 5분 | 5분 | **10분** | AI는 추천이 간헐적으로 들어오므로 쉽게 줄이지 않음. FE/BE는 피크 후 안정화되면 감축 |
+| **scaleIn 단위** | 1개 | 1개 | 1개 | 모든 서비스 1개씩 안전하게 감축 |
+
+scaleIn을 급격하게 하면 피크가 다시 올 때 cold start(특히 Spring 부팅 ~30초)로 응답 지연 발생. 여유 있게 감축
+
+---
+
+**스케일링 시나리오**
 
 **점심 피크 시나리오**
 
 ```
 [11:00 평시]
-  Node 1: FE(1) + BE(1) + AI(1) + MongoDB + Redis + Kafka
-  Node 2: FE(1) + BE(1) + AI(1)
+  Node 1 (AZ-A): FE(1) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  Node 2 (AZ-C): FE(1) + BE(1) + AI(1) + MongoDB + Redis + Kafka
   총: FE(2), BE(2), AI(2)
 
 [11:30 접속 증가 → FE CPU 60% 초과]
   HPA → FE Pod 2개 추가 (한번에 2개)
-  Node 1: FE(2) + BE(1) + AI(1) + Stateful
-  Node 2: FE(2) + BE(1) + AI(1)
+  Node 1: FE(2) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  Node 2: FE(2) + BE(1) + AI(1) + MongoDB + Redis + Kafka
   총: FE(4), BE(2), AI(2)
+
+[11:40 접속 계속 증가 → FE CPU 여전히 60% 초과]
+  HPA → FE Pod 2개 추가
+  Node 1: FE(3) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  Node 2: FE(3) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  총: FE(6), BE(2), AI(2)
 
 [11:45 투표 마감 → AI CPU 60% 초과]
   HPA → AI Pod 1개 추가 (15초만에 판단)
-  Node 2: FE(2) + BE(1) + AI(2)
-  총: FE(4), BE(2), AI(3)
+  Node 1: FE(3) + BE(1) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(2), AI(3)
+
+[11:50 AI 부하 지속 → AI Pod 1개 추가]
+  Node 2: FE(3) + BE(1) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(2), AI(4)
 
 [12:00 API 요청 증가 → BE CPU 70% 초과]
   HPA → BE Pod 1개 추가
-  Node 2: FE(2) + BE(2) + AI(2)
-  총: FE(4), BE(3), AI(3)
+  Node 1: FE(3) + BE(2) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(3), AI(4)
+
+[12:10 BE 부하 지속 → BE Pod 1개 추가]
+  Node 2: FE(3) + BE(2) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(4), AI(4)
 
 [13:00 트래픽 감소]
   5분 후 → FE 1개씩 감축 시작
-  5분 후 → BE 1개 감축
-  10분 후 → AI 1개 감축 (가장 마지막)
-  → 원래 상태로 복귀
+  5분 후 → BE 1개씩 감축
+  10분 후 → AI 1개씩 감축 (가장 마지막)
+  → 원래 상태(FE 2, BE 2, AI 2)로 복귀
 ```
-<p><strong>전제 조건</strong></p>
 
-항목 | 내용
--- | --
-metrics-server | HPA가 CPU/메모리 사용량을 수집하기 위해 필수 설치
-Request/Limit 설정 | Request/Limit이 반드시 설정되어 있어야 HPA의 % 기준 계산이 동작
-노드 여유 확보 | max 도달 시 추가 Pod를 배치할 공간이 없으면 Pending 상태로 대기. 노드 리소스를 Limit 합산보다 넉넉히 확보
+**전제 조건**
 
-<hr>
-<p><strong>HPA 전략 요약</strong></p>
+| 항목 | 내용 |
+| --- | --- |
+| **metrics-server** | HPA가 CPU/메모리 사용량을 수집하기 위해 필수 설치 |
+| **Request/Limit 설정** | Request/Limit이 반드시 설정되어 있어야 HPA의 % 기준 계산이 동작 |
+| **노드 여유 확보** | max 도달 시 추가 Pod를 배치할 공간이 없으면 Pending 상태로 대기. 노드 리소스를 Limit 합산보다 넉넉히 확보 |
 
-  | FE | BE | AI
--- | -- | -- | --
-역할 | SSR 렌더링 | API + DB 처리 | Kafka 수신 + RunPod 중계
-중요도 | 중 | 중 | 최상
-CPU 임계값 | 60% | 70% | 60%
-min / max | 2 / 4 | 2 / 3 | 2 / 3
-scaleOut | 30초, 2개씩 | 30초, 1개씩 | 15초, 1개씩
-scaleIn | 5분, 1개씩 | 5분, 1개씩 | 10분, 1개씩
+---
 
-<p>핵심 원칙: <strong>AI &gt; FE &gt; BE</strong> 순으로 보호 우선순위. AI는 가장 빠르게 증설, 가장 늦게 감축. FE는 접속 폭주 대비 한번에 많이 증설. BE는 Pod가 무거우므로 안정적으로 1개씩.</p>
+**HPA 전략 요약**
+
+|  | FE | BE | AI |
+| --- | --- | --- | --- |
+| **역할** | SSR 렌더링 | API + DB 처리 | Kafka 수신 + RunPod 중계 |
+| **중요도** | 중 | 중 | **최상** |
+| **CPU 임계값** | 60% | 70% | 60% |
+| **min / max** | 2 / 6 | 2 / 4 | 2 / 4 |
+| **scaleOut** | 30초, 2개씩 | 30초, 1개씩 | **15초, 1개씩** |
+| **scaleIn** | 5분, 1개씩 | 5분, 1개씩 | **10분, 1개씩** |
+
+핵심 원칙: **AI > FE > BE** 순으로 보호 우선순위. AI는 가장 빠르게 증설, 가장 늦게 감축. FE는 접속 폭주 대비 한번에 많이 증설. BE는 Pod가 무거우므로 안정적으로 1개씩.
 
 
 ## 2.3 클러스터 구성 기술 선택 이유
