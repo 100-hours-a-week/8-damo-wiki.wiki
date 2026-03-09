@@ -347,8 +347,50 @@ Worker Node 분리
 dev / prod 환경 분리, 멀티 Worker Node 분리, HA를 위한 AZ 분리 등은 추후 팀 상황에 맞춰서 선택적으로 도입해볼 예정
 
 ---
+### 2.2.3 노드, 서비스 배치 전략
 
-<h3>2.2.3 노드, 서비스 배치 전략 및 리소스 할당</h3>
+애플리케이션 서버는 `Replica: 2` 가 기본 설정 값
+
+`podAntiAffinity`설정을 기반으로 배치
+
+- 애플리케이션 서버, DB 서버 전부 Worker Node 분산 배치
+- DB 서버는 우선 pod 1개로 시작. 추후 확장
+- FE (Next.js) / BE (Spring):
+    - Pod 수
+        - 각 2개
+    - 근거
+        - SPOF를 예방하고 장애 발생 시 즉각적인 Failover 가능
+        - 배포 시 파드를 하나씩 교체하는 롤링 업데이트 수행을 위해
+    - 배치
+        - `podAntiAffinity` + `preferredDuring..` 을 통해 같은 pod 끼리는 Worker Node 분산 배치
+        - 아직 Worker Node는 2개이고 pod는 경우에 따라 2개 이상일 수 있기 때문에 `required`보다는 `preferred`로 설정
+- AI(fastStream + asgi):
+    - Pod 수
+        - 2개
+    - 근거:
+        - 추천 로직 검수(신규 추천/재추천), 데이터 필터링, GPU 서버 연결 요청, 페르소나 업데이트, 영수증 검수 등 프로젝트 메인 로직을 담당
+        - 그 만큼 메모리 점유 및 I/O 대기 시간을 상대적으로 높을 수 있기에 이를 미리 고려하여 동시에 수행 가능한 백그라운드 용량 확보
+    - 배치
+        - `podAntiAffinity` + `preferredDuring..` 을 통해 같은 pod 끼리는 Worker Node 분산 배치
+        - 아직 Worker Node는 2개이고 pod는 경우에 따라 2개 이상일 수 있기 때문에 `required`보다는 `preferred`로 설정
+- Kafka(kraft), MongoDB, Redis
+    - Pod 수
+        - 각 1개
+        - 클러스터 도입 시 개수 확장
+    - 근거
+        - 아직 Multi 브로커 및 컨슈머, DB 분산 서버, Redis(Sentinel, 클러스터)에 대한 풀스택과의 결정이 정해지지 않음
+        - 애플리케이션 서버와 다르게 상태가 중요한 서비스들인 만큼 분산에 대한 보수적인 접근
+        - 추후 팀 전체적으로 특정 서비스의 분산을 결정하면 그 때 pod 수를 늘리는 방식으로 계획
+    - 배치
+        - `podAntiAffinity` + `preferredDuring..` 을 통해 같은 pod 끼리는 Worker Node 분산 배치
+        - Stateful한 서비스들의 분산 배치는 추가 설계가 필요할 수 있어서 일단 pod 1개로 고정
+            - 재배치에 의한 PV 연결
+                - EBS, Ceph..
+            - 각 서비스들의 Primary - Secondary 설정
+
+
+
+<h3>2.2.4 노드, 서비스 리소스 할당</h3>
 <p><strong>메모리 및 CPU 측정</strong></p>
 <ul>
 <li>
