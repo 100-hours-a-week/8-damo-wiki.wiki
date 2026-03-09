@@ -388,7 +388,21 @@ RunPod 기반 회식 추천 요청
             - 재배치에 의한 PV 연결
                 - EBS, Ceph..
             - 각 서비스들의 Primary - Secondary 설정
-
+- 예시
+```yaml
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - backend
+          topologyKey: kubernetes.io/hostname
+```
 
 
 <h3>2.2.4 노드, 서비스 리소스 할당</h3>
