@@ -405,7 +405,7 @@ affinity:
 ```
 
 
-<h3>2.2.4 노드, 서비스 리소스 할당</h3>
+<h3>2.2.4 서비스 리소스 할당</h3>
 <p><strong>메모리 및 CPU 측정</strong></p>
 <ul>
 <li>
@@ -623,7 +623,7 @@ Kafka | 500m | 2000m | 1Gi | 3Gi | KAFKA_HEAP_OPTS="-Xms1g -Xmx1g"
 MongoDB | 500m | 2000m | 512Mi | 2Gi | --wiredTigerCacheSizeGB 1
 Redis | 100m | 500m | 512Mi | 512Mi | --maxmemory 450mb --maxmemory-policy allkeys-lru
 
-## 노드 사이징
+### 2.2.5 노드 사이징
 
 ### Multi-AZ, 혼합 배치 (2노드)
 
@@ -736,190 +736,6 @@ Worker 2: t4g.xlarge (Ubuntu Pro)  $0.1734/hr
     AI 1개 추가:  160Mi Request
     → 전부 1개씩 추가해도 954Mi → 충분한 여유
 ```
-<h3>2.2.4HPA (Horizontal Pod Autoscaler) 전략</h3>
-<p><strong>HPA 적용 대상</strong></p>
-
-서비스 | HPA 적용 | 이유
--- | -- | --
-FE (Next.js) | 👌 | Stateless, 복제 가능
-BE (Spring) | 👌 | Stateless, 복제 가능
-AI (FastStream) | 👌 | Stateless, 복제 가능
-MongoDB | 🚫 | Stateful, 데이터 동기화 없이 복제 불가. 스케일링 시 Replica Set 별도 구성 필요
-Redis | 🚫 | Stateful, 인메모리 데이터 복제 불가. 스케일링 시 Sentinel/Cluster 별도 구성 필요
-Kafka | 🚫 | Stateful, 단일 브로커 상태에서 복제 불가. 스케일링 시 Multi-Broker 별도 구성 필요
-
-Stateful 서비스는 Pod 수를 늘려도 데이터가 동기화되지 않으므로 HPA 대상에서 제외. 각 서비스의 자체 분산 메커니즘이 필요하며, 현재는 단일 Pod로 운영
-
-**트래픽 패턴 분석**
-
-damo 서비스는 회식 장소 추천 앱으로, 다음과 같은 트래픽 패턴이 예상됨
-
-<pre><code>시간대별 트래픽 예상:
-
-09~11시  🟦🟦🟦       점심 번개 모임 생성 + 투표
-11~13시  🟦🟦🟦🟦🟦🟦  점심 피크 (번개 모임 추천 요청 집중)
-13~17시  🟦          평시
-17~19시  🟦🟦🟦🟦🟦    저녁 회식 피크 (추천 결과 확인 + 식당 조회)
-19~21시  🟦🟦         회식 후 영수증 OCR 업로드
-</code></pre>
-
-시간대 | 주요 부하 | 영향 서비스
--- | -- | --
-오전 (09~11시) | 모임 생성, 참불 투표 | FE, BE
-점심 피크 (11~13시) | 투표 마감 → 추천 요청 집중, 페이지 접속 폭주 | FE, BE, AI 전체
-저녁 피크 (17~19시) | 추천 결과 확인, 식당 상세 조회 | FE, BE
-저녁 이후 (19~21시) | 영수증 OCR 업로드 | AI
-
-
-<hr>
-<p><strong>서비스별 부하 특성 및 스케일링 기준</strong></p>
-<p><strong>AI (FastStream) — 추천 기능 보호 (최우선)</strong></p>
-
-항목 | 내용
--- | --
-부하 특성 | Kafka에서 메시지 수신 → RunPod(GPU)에 추천/OCR 요청 → 결과 대기 및 반환. 실제 LLM 추론은 RunPod에서 실행되므로 AI Pod 자체는 I/O 대기 위주. Pod는 오케스트레이터 역할
-트래픽 패턴 | 상시 호출이 아닌 이벤트 기반. 투표 마감 시 추천 요청 집중, 회식 후 영수증 OCR 집중
-스케일링 기준 | CPU 사용률
-임계값 | 60%
-임계값 근거 | CPU 사용량 자체는 높지 않지만, 추천 기능은 서비스 핵심이므로 보수적으로 조기 감지. 투표 마감 후 동시 추천 요청에 빠르게 대응 필요
-
-<p><strong>FE (Next.js) — 사용자 접속 폭주 대응</strong></p>
-
-항목 | 내용
--- | --
-부하 특성 | SSR 렌더링이 CPU 바운드. 동시 접속 수에 비례하여 부하 증가. 렌더링 완료 후 메모리 즉시 해제
-트래픽 패턴 | 점심/저녁 피크에 동시 페이지 접속이 급증. 점심 번개 모임 기능으로 점심 피크가 더 높을 수 있음
-스케일링 기준 | CPU 사용률
-임계값 | 60%
-임계값 근거 | 접속이 한꺼번에 몰리므로 70%까지 기다리면 이미 응답 지연 발생. 일찍 감지하여 선제 대응
-
-
-<p><strong>BE (Spring) — API 요청 부하 대응</strong></p>
-
-항목 | 내용
--- | --
-부하 특성 | FE 요청에 비례하여 증가. DB 쿼리, 비즈니스 로직 포함으로 FE보다 요청당 처리 비용이 높음. JVM 기반으로 Pod당 메모리 사용량이 큼
-트래픽 패턴 | FE 트래픽에 연동. 모임 생성, 투표, 식당 조회 등 다양한 API 호출
-스케일링 기준 | CPU 사용률
-임계값 | 70%
-임계값 근거 | API 요청은 SSR보다 부하가 고르게 분산됨. FE처럼 급격한 스파이크보다는 점진적 증가 패턴
-
-
-<p>AI Pod를 늘려도 실제 추천 속도는 RunPod GPU 처리 성능에 의존. HPA는 AI Pod의 동시 요청 수용량을 확보하는 역할이며, RunPod 측 스케일링(Serverless GPU 등)도 병행 고려 필요</p>
-<hr>
-## Replica 수 설정
-
-### 노드 여유 공간 기반 max 산정
-
-```
-Worker Node 1·2 (16 GiB, 혼합 배치 — 동일 구성):
-  현재 Limit 합계: 8.0 GiB (FE 512Mi + BE 1.5Gi + AI 512Mi + Kafka 3Gi + MongoDB 2Gi + Redis 512Mi)
-  K8s 시스템:      ~1.0 GiB
-  합계:            ~9.0 GiB
-  남는 공간:       ~7.0 GiB (Limit 기준)
-
-  스케줄러는 Request 기준으로 배치:
-    현재 Request: 2.93 GiB + 1.0 GiB (시스템) = 3.93 GiB
-    남는 공간: ~12 GiB (Request 기준) → 스케줄링 여유 충분
-
-  한 노드당 추가 가능 (Limit 기준):
-    FE(512Mi) + BE(1.5Gi) + AI(512Mi) = 2.5 GiB → 충분 (4.5 GiB 잔여)
-    추가로 FE 1개(512Mi) 더 가능 → 총 3.0 GiB 사용, 4.0 GiB 잔여
-```
-
-### Replica 설정
-
-| 서비스 | min | max | 근거 |
-| --- | --- | --- | --- |
-| **FE** | 2 | 6 | 기본 2 (podAntiAffinity로 각 노드 1). SSR Pod가 가벼워(Limit 512Mi) 노드당 2개 추가 가능 |
-| **BE** | 2 | 4 | 기본 2. BE Pod Limit이 1.5Gi로 크지만 16GiB 노드에서 노드당 1개 추가 가능 |
-| **AI** | 2 | 4 | 기본 2. 추천 기능 보호를 위해 노드당 1개 추가 가능. scaleIn을 늦춰 안정적 유지 |
-
----
-
-**스케일링 동작 설정** 
-
-| 항목 | FE | BE | AI | 설정 근거 |
-| --- | --- | --- | --- | --- |
-| **scaleOut 판단** | 30초 | 30초 | **15초** | AI는 투표 마감 후 추천 요청이 몰리므로 가장 빠르게 대응 |
-| **scaleOut 단위** | **2개** | 1개 | 1개 | FE는 가벼워서 한번에 2개 추가 가능. BE/AI는 무거워서 1개씩 |
-| **scaleIn 판단** | 5분 | 5분 | **10분** | AI는 추천이 간헐적으로 들어오므로 쉽게 줄이지 않음. FE/BE는 피크 후 안정화되면 감축 |
-| **scaleIn 단위** | 1개 | 1개 | 1개 | 모든 서비스 1개씩 안전하게 감축 |
-
-scaleIn을 급격하게 하면 피크가 다시 올 때 cold start(특히 Spring 부팅 ~30초)로 응답 지연 발생. 여유 있게 감축
-
----
-
-**스케일링 시나리오**
-
-**점심 피크 시나리오**
-
-```
-[11:00 평시]
-  Node 1 (AZ-A): FE(1) + BE(1) + AI(1) + MongoDB + Redis + Kafka
-  Node 2 (AZ-C): FE(1) + BE(1) + AI(1) + MongoDB + Redis + Kafka
-  총: FE(2), BE(2), AI(2)
-
-[11:30 접속 증가 → FE CPU 60% 초과]
-  HPA → FE Pod 2개 추가 (한번에 2개)
-  Node 1: FE(2) + BE(1) + AI(1) + MongoDB + Redis + Kafka
-  Node 2: FE(2) + BE(1) + AI(1) + MongoDB + Redis + Kafka
-  총: FE(4), BE(2), AI(2)
-
-[11:40 접속 계속 증가 → FE CPU 여전히 60% 초과]
-  HPA → FE Pod 2개 추가
-  Node 1: FE(3) + BE(1) + AI(1) + MongoDB + Redis + Kafka
-  Node 2: FE(3) + BE(1) + AI(1) + MongoDB + Redis + Kafka
-  총: FE(6), BE(2), AI(2)
-
-[11:45 투표 마감 → AI CPU 60% 초과]
-  HPA → AI Pod 1개 추가 (15초만에 판단)
-  Node 1: FE(3) + BE(1) + AI(2) + MongoDB + Redis + Kafka
-  총: FE(6), BE(2), AI(3)
-
-[11:50 AI 부하 지속 → AI Pod 1개 추가]
-  Node 2: FE(3) + BE(1) + AI(2) + MongoDB + Redis + Kafka
-  총: FE(6), BE(2), AI(4)
-
-[12:00 API 요청 증가 → BE CPU 70% 초과]
-  HPA → BE Pod 1개 추가
-  Node 1: FE(3) + BE(2) + AI(2) + MongoDB + Redis + Kafka
-  총: FE(6), BE(3), AI(4)
-
-[12:10 BE 부하 지속 → BE Pod 1개 추가]
-  Node 2: FE(3) + BE(2) + AI(2) + MongoDB + Redis + Kafka
-  총: FE(6), BE(4), AI(4)
-
-[13:00 트래픽 감소]
-  5분 후 → FE 1개씩 감축 시작
-  5분 후 → BE 1개씩 감축
-  10분 후 → AI 1개씩 감축 (가장 마지막)
-  → 원래 상태(FE 2, BE 2, AI 2)로 복귀
-```
-
-**전제 조건**
-
-| 항목 | 내용 |
-| --- | --- |
-| **metrics-server** | HPA가 CPU/메모리 사용량을 수집하기 위해 필수 설치 |
-| **Request/Limit 설정** | Request/Limit이 반드시 설정되어 있어야 HPA의 % 기준 계산이 동작 |
-| **노드 여유 확보** | max 도달 시 추가 Pod를 배치할 공간이 없으면 Pending 상태로 대기. 노드 리소스를 Limit 합산보다 넉넉히 확보 |
-
----
-
-**HPA 전략 요약**
-
-|  | FE | BE | AI |
-| --- | --- | --- | --- |
-| **역할** | SSR 렌더링 | API + DB 처리 | Kafka 수신 + RunPod 중계 |
-| **중요도** | 중 | 중 | **최상** |
-| **CPU 임계값** | 60% | 70% | 60% |
-| **min / max** | 2 / 6 | 2 / 4 | 2 / 4 |
-| **scaleOut** | 30초, 2개씩 | 30초, 1개씩 | **15초, 1개씩** |
-| **scaleIn** | 5분, 1개씩 | 5분, 1개씩 | **10분, 1개씩** |
-
-핵심 원칙: **AI > FE > BE** 순으로 보호 우선순위. AI는 가장 빠르게 증설, 가장 늦게 감축. FE는 접속 폭주 대비 한번에 많이 증설. BE는 Pod가 무거우므로 안정적으로 1개씩.
-
 
 ## 2.3 클러스터 구성 기술 선택 이유
 
@@ -1115,3 +931,189 @@ Helm을 도입하면:
 - 리소스를 서비스 단위로 패키징 가능
 - `values`로 환경 별 설정을 분리
 - 배포 단위를 파일이 아니라 서비스 단위로 정리 가능
+
+## 2.4 HPA
+
+<h3>2.4.1HPA (Horizontal Pod Autoscaler) 전략</h3>
+<p><strong>HPA 적용 대상</strong></p>
+
+서비스 | HPA 적용 | 이유
+-- | -- | --
+FE (Next.js) | 👌 | Stateless, 복제 가능
+BE (Spring) | 👌 | Stateless, 복제 가능
+AI (FastStream) | 👌 | Stateless, 복제 가능
+MongoDB | 🚫 | Stateful, 데이터 동기화 없이 복제 불가. 스케일링 시 Replica Set 별도 구성 필요
+Redis | 🚫 | Stateful, 인메모리 데이터 복제 불가. 스케일링 시 Sentinel/Cluster 별도 구성 필요
+Kafka | 🚫 | Stateful, 단일 브로커 상태에서 복제 불가. 스케일링 시 Multi-Broker 별도 구성 필요
+
+Stateful 서비스는 Pod 수를 늘려도 데이터가 동기화되지 않으므로 HPA 대상에서 제외. 각 서비스의 자체 분산 메커니즘이 필요하며, 현재는 단일 Pod로 운영
+
+### 2.4.2 트래픽 패턴 분석
+
+damo 서비스는 회식 장소 추천 앱으로, 다음과 같은 트래픽 패턴이 예상됨
+
+<pre><code>시간대별 트래픽 예상:
+
+09~11시  🟦🟦🟦       점심 번개 모임 생성 + 투표
+11~13시  🟦🟦🟦🟦🟦🟦  점심 피크 (번개 모임 추천 요청 집중)
+13~17시  🟦          평시
+17~19시  🟦🟦🟦🟦🟦    저녁 회식 피크 (추천 결과 확인 + 식당 조회)
+19~21시  🟦🟦         회식 후 영수증 OCR 업로드
+</code></pre>
+
+시간대 | 주요 부하 | 영향 서비스
+-- | -- | --
+오전 (09~11시) | 모임 생성, 참불 투표 | FE, BE
+점심 피크 (11~13시) | 투표 마감 → 추천 요청 집중, 페이지 접속 폭주 | FE, BE, AI 전체
+저녁 피크 (17~19시) | 추천 결과 확인, 식당 상세 조회 | FE, BE
+저녁 이후 (19~21시) | 영수증 OCR 업로드 | AI
+
+
+<hr>
+<p><strong>서비스별 부하 특성 및 스케일링 기준</strong></p>
+<p><strong>AI (FastStream) — 추천 기능 보호 (최우선)</strong></p>
+
+항목 | 내용
+-- | --
+부하 특성 | Kafka에서 메시지 수신 → RunPod(GPU)에 추천/OCR 요청 → 결과 대기 및 반환. 실제 LLM 추론은 RunPod에서 실행되므로 AI Pod 자체는 I/O 대기 위주. Pod는 오케스트레이터 역할
+트래픽 패턴 | 상시 호출이 아닌 이벤트 기반. 투표 마감 시 추천 요청 집중, 회식 후 영수증 OCR 집중
+스케일링 기준 | CPU 사용률
+임계값 | 60%
+임계값 근거 | CPU 사용량 자체는 높지 않지만, 추천 기능은 서비스 핵심이므로 보수적으로 조기 감지. 투표 마감 후 동시 추천 요청에 빠르게 대응 필요
+
+<p><strong>FE (Next.js) — 사용자 접속 폭주 대응</strong></p>
+
+항목 | 내용
+-- | --
+부하 특성 | SSR 렌더링이 CPU 바운드. 동시 접속 수에 비례하여 부하 증가. 렌더링 완료 후 메모리 즉시 해제
+트래픽 패턴 | 점심/저녁 피크에 동시 페이지 접속이 급증. 점심 번개 모임 기능으로 점심 피크가 더 높을 수 있음
+스케일링 기준 | CPU 사용률
+임계값 | 60%
+임계값 근거 | 접속이 한꺼번에 몰리므로 70%까지 기다리면 이미 응답 지연 발생. 일찍 감지하여 선제 대응
+
+
+<p><strong>BE (Spring) — API 요청 부하 대응</strong></p>
+
+항목 | 내용
+-- | --
+부하 특성 | FE 요청에 비례하여 증가. DB 쿼리, 비즈니스 로직 포함으로 FE보다 요청당 처리 비용이 높음. JVM 기반으로 Pod당 메모리 사용량이 큼
+트래픽 패턴 | FE 트래픽에 연동. 모임 생성, 투표, 식당 조회 등 다양한 API 호출
+스케일링 기준 | CPU 사용률
+임계값 | 70%
+임계값 근거 | API 요청은 SSR보다 부하가 고르게 분산됨. FE처럼 급격한 스파이크보다는 점진적 증가 패턴
+
+
+<p>AI Pod를 늘려도 실제 추천 속도는 RunPod GPU 처리 성능에 의존. HPA는 AI Pod의 동시 요청 수용량을 확보하는 역할이며, RunPod 측 스케일링(Serverless GPU 등)도 병행 고려 필요</p>
+<hr>
+## Replica 수 설정
+
+### 2.4.3 노드 여유 공간 기반 max 산정
+
+```
+Worker Node 1·2 (16 GiB, 혼합 배치 — 동일 구성):
+  현재 Limit 합계: 8.0 GiB (FE 512Mi + BE 1.5Gi + AI 512Mi + Kafka 3Gi + MongoDB 2Gi + Redis 512Mi)
+  K8s 시스템:      ~1.0 GiB
+  합계:            ~9.0 GiB
+  남는 공간:       ~7.0 GiB (Limit 기준)
+
+  스케줄러는 Request 기준으로 배치:
+    현재 Request: 2.93 GiB + 1.0 GiB (시스템) = 3.93 GiB
+    남는 공간: ~12 GiB (Request 기준) → 스케줄링 여유 충분
+
+  한 노드당 추가 가능 (Limit 기준):
+    FE(512Mi) + BE(1.5Gi) + AI(512Mi) = 2.5 GiB → 충분 (4.5 GiB 잔여)
+    추가로 FE 1개(512Mi) 더 가능 → 총 3.0 GiB 사용, 4.0 GiB 잔여
+```
+
+### 2.4.4 Replica 설정
+
+| 서비스 | min | max | 근거 |
+| --- | --- | --- | --- |
+| **FE** | 2 | 6 | 기본 2 (podAntiAffinity로 각 노드 1). SSR Pod가 가벼워(Limit 512Mi) 노드당 2개 추가 가능 |
+| **BE** | 2 | 4 | 기본 2. BE Pod Limit이 1.5Gi로 크지만 16GiB 노드에서 노드당 1개 추가 가능 |
+| **AI** | 2 | 4 | 기본 2. 추천 기능 보호를 위해 노드당 1개 추가 가능. scaleIn을 늦춰 안정적 유지 |
+
+---
+
+**스케일링 동작 설정** 
+
+| 항목 | FE | BE | AI | 설정 근거 |
+| --- | --- | --- | --- | --- |
+| **scaleOut 판단** | 30초 | 30초 | **15초** | AI는 투표 마감 후 추천 요청이 몰리므로 가장 빠르게 대응 |
+| **scaleOut 단위** | **2개** | 1개 | 1개 | FE는 가벼워서 한번에 2개 추가 가능. BE/AI는 무거워서 1개씩 |
+| **scaleIn 판단** | 5분 | 5분 | **10분** | AI는 추천이 간헐적으로 들어오므로 쉽게 줄이지 않음. FE/BE는 피크 후 안정화되면 감축 |
+| **scaleIn 단위** | 1개 | 1개 | 1개 | 모든 서비스 1개씩 안전하게 감축 |
+
+scaleIn을 급격하게 하면 피크가 다시 올 때 cold start(특히 Spring 부팅 ~30초)로 응답 지연 발생. 여유 있게 감축
+
+---
+
+### 2.4.5 **스케일링 시나리오**
+
+**점심 피크 시나리오**
+
+```
+[11:00 평시]
+  Node 1 (AZ-A): FE(1) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  Node 2 (AZ-C): FE(1) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  총: FE(2), BE(2), AI(2)
+
+[11:30 접속 증가 → FE CPU 60% 초과]
+  HPA → FE Pod 2개 추가 (한번에 2개)
+  Node 1: FE(2) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  Node 2: FE(2) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  총: FE(4), BE(2), AI(2)
+
+[11:40 접속 계속 증가 → FE CPU 여전히 60% 초과]
+  HPA → FE Pod 2개 추가
+  Node 1: FE(3) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  Node 2: FE(3) + BE(1) + AI(1) + MongoDB + Redis + Kafka
+  총: FE(6), BE(2), AI(2)
+
+[11:45 투표 마감 → AI CPU 60% 초과]
+  HPA → AI Pod 1개 추가 (15초만에 판단)
+  Node 1: FE(3) + BE(1) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(2), AI(3)
+
+[11:50 AI 부하 지속 → AI Pod 1개 추가]
+  Node 2: FE(3) + BE(1) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(2), AI(4)
+
+[12:00 API 요청 증가 → BE CPU 70% 초과]
+  HPA → BE Pod 1개 추가
+  Node 1: FE(3) + BE(2) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(3), AI(4)
+
+[12:10 BE 부하 지속 → BE Pod 1개 추가]
+  Node 2: FE(3) + BE(2) + AI(2) + MongoDB + Redis + Kafka
+  총: FE(6), BE(4), AI(4)
+
+[13:00 트래픽 감소]
+  5분 후 → FE 1개씩 감축 시작
+  5분 후 → BE 1개씩 감축
+  10분 후 → AI 1개씩 감축 (가장 마지막)
+  → 원래 상태(FE 2, BE 2, AI 2)로 복귀
+```
+
+**전제 조건**
+
+| 항목 | 내용 |
+| --- | --- |
+| **metrics-server** | HPA가 CPU/메모리 사용량을 수집하기 위해 필수 설치 |
+| **Request/Limit 설정** | Request/Limit이 반드시 설정되어 있어야 HPA의 % 기준 계산이 동작 |
+| **노드 여유 확보** | max 도달 시 추가 Pod를 배치할 공간이 없으면 Pending 상태로 대기. 노드 리소스를 Limit 합산보다 넉넉히 확보 |
+
+---
+
+**HPA 전략 요약**
+
+|  | FE | BE | AI |
+| --- | --- | --- | --- |
+| **역할** | SSR 렌더링 | API + DB 처리 | Kafka 수신 + RunPod 중계 |
+| **중요도** | 중 | 중 | **최상** |
+| **CPU 임계값** | 60% | 70% | 60% |
+| **min / max** | 2 / 6 | 2 / 4 | 2 / 4 |
+| **scaleOut** | 30초, 2개씩 | 30초, 1개씩 | **15초, 1개씩** |
+| **scaleIn** | 5분, 1개씩 | 5분, 1개씩 | **10분, 1개씩** |
+
+핵심 원칙: **AI > FE > BE** 순으로 보호 우선순위. AI는 가장 빠르게 증설, 가장 늦게 감축. FE는 접속 폭주 대비 한번에 많이 증설. BE는 Pod가 무거우므로 안정적으로 1개씩.
