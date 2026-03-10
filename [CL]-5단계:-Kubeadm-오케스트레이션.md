@@ -730,6 +730,7 @@ Worker Node 1 (AZ-A)                    Worker Node 2 (AZ-C)
   ──────────────────────────────────
   합계:       9000m CPU,   8192Mi = 8.0 GiB
 
+```
 K8s 시스템 (kubelet, kube-proxy, Calico, Ingress): ~500m CPU, ~1.0 GiB
 (클러스터 구축 후 실측값으로 교체 예정)
 
@@ -738,7 +739,7 @@ Limit 기준:   9.5 vCPU,  9.0 GiB
 여유분 30%:   Limit × 1.3 = ~11.7 GiB
 
 → 최소 4 vCPU, 16 GiB 이상
-```
+
 
 ### 인스턴스 타입 선정
 
@@ -760,21 +761,20 @@ Worker 2: t4g.xlarge (Ubuntu Pro)  $0.1734/hr
 
 ### HPA 스케일업 시 여유 공간
 
-```
 각 Worker Node (16 GiB):
-  현재 사용: 8.0 GiB (Limit 기준) + 1.0 GiB (시스템) = 9.0 GiB
-  남는 공간: ~7.0 GiB
+- 현재 사용: 8.0 GiB (Limit 기준) + 1.0 GiB (시스템) = 9.0 GiB
+- 남는 공간: ~7.0 GiB
 
-  스케줄러는 Request 기준으로 배치:
-    현재 Request: 2.93 GiB + 1.0 GiB (시스템) = 3.93 GiB
-    남는 공간: ~12 GiB (Request 기준) → 스케줄링 여유 충분
+스케줄러는 Request 기준으로 배치:
+- 현재 Request: 2.93 GiB + 1.0 GiB (시스템) = 3.93 GiB
+- 남는 공간: ~12 GiB (Request 기준) → 스케줄링 여유 충분
 
-  HPA로 추가 가능 (한 노드 기준):
-    FE 1개 추가:  170Mi Request
-    BE 1개 추가:  624Mi Request
-    AI 1개 추가:  160Mi Request
-    → 전부 1개씩 추가해도 954Mi → 충분한 여유
-```
+HPA로 추가 가능 (한 노드 기준):
+- FE 1개 추가:  170Mi Request
+- BE 1개 추가:  624Mi Request
+- AI 1개 추가:  160Mi Request
+- → 전부 1개씩 추가해도 954Mi → 충분한 여유
+
 
 ## 2.3 클러스터 구성 기술 선택 이유
 
@@ -981,12 +981,12 @@ Helm을 도입하면:
 
 서비스 | HPA 적용 | 이유
 -- | -- | --
-FE (Next.js) | 👌 | Stateless, 복제 가능
-BE (Spring) | 👌 | Stateless, 복제 가능
-AI (FastStream) | 👌 | Stateless, 복제 가능
-MongoDB | 🚫 | Stateful, 데이터 동기화 없이 복제 불가. 스케일링 시 Replica Set 별도 구성 필요
-Redis | 🚫 | Stateful, 인메모리 데이터 복제 불가. 스케일링 시 Sentinel/Cluster 별도 구성 필요
-Kafka | 🚫 | Stateful, 단일 브로커 상태에서 복제 불가. 스케일링 시 Multi-Broker 별도 구성 필요
+FE (Next.js) | O | Stateless, 복제 가능
+BE (Spring) | O | Stateless, 복제 가능
+AI (FastStream) | O | Stateless, 복제 가능
+MongoDB | X | Stateful, 데이터 동기화 없이 복제 불가. 스케일링 시 Replica Set 별도 구성 필요
+Redis | X | Stateful, 인메모리 데이터 복제 불가. 스케일링 시 Sentinel/Cluster 별도 구성 필요
+Kafka | X | Stateful, 단일 브로커 상태에서 복제 불가. 스케일링 시 Multi-Broker 별도 구성 필요
 
 Stateful 서비스는 Pod 수를 늘려도 데이터가 동기화되지 않으므로 HPA 대상에서 제외. 각 서비스의 자체 분산 메커니즘이 필요하며, 현재는 단일 Pod로 운영
 
