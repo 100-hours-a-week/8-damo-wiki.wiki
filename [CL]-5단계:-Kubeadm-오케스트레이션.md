@@ -315,6 +315,57 @@ RunPod 기반 회식 추천 요청
         - 실제 서비스 실행 담당
 2) **Master Node가 1대인 이유**
 
+    Master Node는 Control Plane을 실행하며, Control Plane의 핵심 구성요소는 다음과 같음
+
+    - **kube-apiserver**
+        - 모든 요청의 진입점
+        - kubectl 명령, 컨트롤러, 스케줄러 등 모든 컴포넌트가 API Server를 통해 통신
+    - **etcd**
+        - 클러스터의 모든 상태를 저장하는 분산 키-값 저장소
+        - Deployment, Service, ConfigMap, Pod 배치 정보 등 선언된 상태와 현재 상태가 모두 저장됨
+    - **kube-scheduler**
+        - 새로 생성된 Pod를 어느 Worker Node에 배치할지 결정
+        - podAntiAffinity, 리소스 Request 등을 기준으로 판단
+    - **kube-controller-manager**
+        - 선언된 상태(Desired State)와 실제 상태(Current State)를 비교하여 일치시키는 컨트롤러들의 집합
+        - Deployment 복제 수 유지, 장애 Pod 재시작 등 Self-Healing의 실행 주체
+
+    **etcd 상세**
+
+    etcd는 Kubernetes 클러스터의 **Single Source of Truth(유일한 진실 공급원)** 역할을 하는 분산 키-값 저장소
+
+    Kubernetes의 모든 컴포넌트는 etcd에 직접 접근하지 않고 kube-apiserver를 통해서만 etcd를 읽고 쓰기 때문에 etcd의 상태가 곧 클러스터의 상태
+
+    **저장되는 데이터**
+
+    현재 damo 클러스터 기준으로 etcd에 저장되는 정보 예시
+
+    | 분류 | 저장 내용 |
+    | --- | --- |
+    | 노드 정보 | Master 1대, Worker 2대(AZ-A, AZ-C)의 등록 상태, 리소스 가용량 |
+    | Deployment/Pod | FE, BE, AI 각 replica 2개의 선언 상태(Desired)와 실제 실행 상태(Current) |
+    | Service/Endpoint | 각 서비스의 ClusterIP, NodePort(30080) 매핑, 백엔드 Pod 목록 |
+    | ConfigMap/Secret | `JAVA_TOOL_OPTIONS`, `NODE_OPTIONS`, `KAFKA_HEAP_OPTS` 등 환경설정 |
+    | HPA 설정 | CPU 임계값(AI 60%, BE 70%), min/max replica 수 |
+    | Ingress 규칙 | Nginx Ingress의 경로 라우팅(/api → BE, /ai → AI 등) |
+    | 네트워크 정책 | Calico NetworkPolicy (namespace 격리, allow-list 규칙) |
+    | 스케줄링 규칙 | podAntiAffinity 설정, 노드별 배치 결과 |
+
+    **etcd가 중요한 이유**
+
+    - kube-controller-manager가 Self-Healing을 수행할 때 etcd의 Desired State를 기준으로 동작
+        - 예: etcd에 "BE replica: 3"이 저장되어 있는데 실제 Pod가 2개이면 → 1개 자동 생성
+    - kube-scheduler가 Pod를 배치할 때 etcd의 노드 리소스 정보를 참조
+    - ArgoCD가 Git과 비교하는 "클러스터 현재 상태"도 결국 etcd에서 조회한 값
+    - etcd가 유실되면 클러스터의 모든 선언 상태가 사라지므로 복구 불가
+
+    **단일 Master 운영 시 etcd 리스크**
+
+    - 현재 구조에서 etcd는 Master Node 1대에서만 실행
+    - Master Node 장애 시 etcd도 함께 중단되어 새로운 상태 변경(배포, 스케일링, 복구) 불가
+    - 단, 이미 실행 중인 Worker Node의 Pod는 계속 동작 (기존 트래픽 처리는 유지)
+    - 이러한 리스크는 추후 Multi Master 확장 시 etcd 클러스터링(최소 3대, 쿼럼 기반 합의)으로 해소 예정
+
     V3 아키텍처는 Kubeadm 기반의 쿠버네티스 환경 구축이 목표
 
     초기 단계에서의 Multi Master Node 구성은 운영 복잡도가 상승함
