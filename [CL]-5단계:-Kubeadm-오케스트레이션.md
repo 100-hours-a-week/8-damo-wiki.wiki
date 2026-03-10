@@ -332,7 +332,7 @@ RunPod 기반 회식 추천 요청
 
     **etcd 상세**
 
-    etcd는 Kubernetes 클러스터의 **Single Source of Truth(유일한 진실 공급원)** 역할을 하는 분산 키-값 저장소
+    etcd는 Kubernetes 클러스터의 **Single Source of Truth** 역할을 하는 분산 키-값 저장소
 
     Kubernetes의 모든 컴포넌트는 etcd에 직접 접근하지 않고 kube-apiserver를 통해서만 etcd를 읽고 쓰기 때문에 etcd의 상태가 곧 클러스터의 상태
 
@@ -343,7 +343,7 @@ RunPod 기반 회식 추천 요청
     | 분류 | 저장 내용 |
     | --- | --- |
     | 노드 정보 | Master 1대, Worker 2대(AZ-A, AZ-C)의 등록 상태, 리소스 가용량 |
-    | Deployment/Pod | FE, BE, AI 각 replica 2개의 선언 상태(Desired)와 실제 실행 상태(Current) |
+    | Deployment/Pod | FE, BE, AI 각 replica 2개의 Desired state와 Current state |
     | Service/Endpoint | 각 서비스의 ClusterIP, NodePort(30080) 매핑, 백엔드 Pod 목록 |
     | ConfigMap/Secret | `JAVA_TOOL_OPTIONS`, `NODE_OPTIONS`, `KAFKA_HEAP_OPTS` 등 환경설정 |
     | HPA 설정 | CPU 임계값(AI 60%, BE 70%), min/max replica 수 |
