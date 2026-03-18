@@ -6,7 +6,7 @@ MongoDB를 Kubernetes 환경에 **Replica Set 3멤버 구조**로 배치하여
 
 단일 Pod 장애나 단일 노드 장애에 대해 자동 failover가 가능한 구조를 만듬
 
-MongoDB Replica Set은 election을 통해 primary를 결정하고, primary 장애 시 secondary 중 하나가 새 primary가 된다.
+MongoDB Replica Set은 election을 통해 primary를 결정하고, primary 장애 시 secondary 중 하나가 새 primary가 됨
 
 복구된 기존 primary는 보통 secondary로 다시 합류
 
