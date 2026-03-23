@@ -236,7 +236,7 @@ Kubernates 환경을 구성하는데 있어 크게 관리형과 구성형이 존
 
 # 2. 클러스터 아키텍처
 
-<img width="550" height="700" alt="스크린샷 2026-03-23 오후 4 38 21" src="https://github.com/user-attachments/assets/0658d885-a46d-4207-a58f-ffb819a2a995" />
+<img width="550" height="700" alt="스크린샷 2026-03-23 오후 4 44 00" src="https://github.com/user-attachments/assets/6d100681-2db7-4d20-9e0f-ecc4116b0907" />
 
 
 ### **2.1 데이터 흐름**
