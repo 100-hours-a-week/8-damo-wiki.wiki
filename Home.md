@@ -25,6 +25,7 @@
 
 ## 주요 기능
 - 기능 1 : 그룹
+![group](https://github.com/user-attachments/assets/5e75d986-2e46-4b1e-995a-cfb2e9edcb5a)
 - 기능 2 : 번개
 <br>
 📌 기능별 ppt 페이지로 대체
