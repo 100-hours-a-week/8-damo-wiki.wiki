@@ -64,8 +64,7 @@
 <br>
 
 ## 아키텍처 구조
-<img alt="아키텍처" src="https://github.com/user-attachments/assets/ee7d6d72-6ab0-47a9-bdd3-99eb77d1f406" />
-
+<img alt="아키텍처" src="https://github.com/user-attachments/assets/80bfbf34-eea4-4d53-a9ed-f9f75dd2b394" />
 
 ## 하위 위키 보기
 - [Frontend Wiki 바로가기](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/Frontend-Wiki)
