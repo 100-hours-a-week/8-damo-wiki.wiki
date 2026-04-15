@@ -64,7 +64,7 @@
 <br>
 
 ## 아키텍처 구조
-<img width="1332" height="1012" alt="k8s_architecture_80" src="https://github.com/user-attachments/assets/9cc403be-392a-4364-8045-88e9ec5d775d" />
+
 
 ## 하위 위키 보기
 - [Frontend Wiki 바로가기](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/Frontend-Wiki)
