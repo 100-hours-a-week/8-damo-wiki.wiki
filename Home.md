@@ -64,6 +64,7 @@
 <br>
 
 ## 아키텍처 구조
+<img alt="아키텍처" src="https://github.com/user-attachments/assets/ee7d6d72-6ab0-47a9-bdd3-99eb77d1f406" />
 
 
 ## 하위 위키 보기
