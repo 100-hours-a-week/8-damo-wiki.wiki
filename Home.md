@@ -46,7 +46,7 @@
 | Frontend | Ex) React, TypeScript |
 | Backend | Ex) Spring Boot |
 | Cloud | Ex) GitHub Actions, Docker, Nginx, AWS |
-| AI | Ex) Runpod, vllm |
+| AI | Python, Langchain, Langgraph, Runpod serverless, vllm, faststream, fastapi |
 
 <br>
 
