@@ -24,12 +24,14 @@
 <br>
 
 ## 주요 기능
-- 기능 1 : 그룹
+### 그룹 기능
 ![group](https://github.com/user-attachments/assets/951e177b-979a-4f55-910c-0d4ad68a3dcf)
 
-- 기능 2 : 번개
-<br>
-📌 기능별 ppt 페이지로 대체
+![AI스트리밍](https://github.com/100-hours-a-week/8-damo-wiki/blob/master/%EA%B8%B0%EB%8A%A5%EC%86%8C%EA%B0%9C/AI%EC%8A%A4%ED%8A%B8%EB%A6%AC%EB%B0%8D%EC%86%8C%EA%B0%9C.png)
+
+### 번개기능
+![번개 기능](https://github.com/100-hours-a-week/8-damo-wiki/blob/master/%EA%B8%B0%EB%8A%A5%EC%86%8C%EA%B0%9C/%EB%B2%88%EA%B0%9C%EB%AA%A8%EC%9E%84%EC%86%8C%EA%B0%9C.png)
+
 
 
 <br>
