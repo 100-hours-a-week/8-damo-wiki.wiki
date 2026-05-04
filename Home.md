@@ -44,7 +44,7 @@
 | 분류 | 기술 |
 |------|------|
 | Frontend | Ex) React, TypeScript |
-| Backend | Ex) Spring Boot |
+| Backend | Spring Boot 4.x, Spring Security, JPA/Hibernate, MySQL, Kafka, Redis, STOMP |
 | Cloud | Ex) GitHub Actions, Docker, Nginx, AWS |
 | AI | Python, Langchain, Langgraph, Runpod serverless, vllm, faststream, fastapi |
 
