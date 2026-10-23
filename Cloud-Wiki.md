@@ -22,6 +22,3 @@ Docker 컨테이너화 배포
 
 ## [5단계: Kubeadm 오케스트레이션](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BCL%5D-5%EB%8B%A8%EA%B3%84:-Kubeadm-%EC%98%A4%EC%BC%80%EC%8A%A4%ED%8A%B8%EB%A0%88%EC%9D%B4%EC%85%98)
 Kubeadm 오케스트레이션
-
-## [6단계: Kubernetes(AWS ECS or EKS)기반 배포 자동화](https://github.com/100-hours-a-week/8-team-name-wiki/wiki/%5BCL%5D-6%EB%8B%A8%EA%B3%84:-Kubernetes(AWS-ECS-or-EKS))
-Kubernetes(AWS ECS or EKS)기반 배포 자동화
