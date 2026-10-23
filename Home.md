@@ -45,7 +45,7 @@
 |------|------|
 | Frontend | Ex) React, TypeScript |
 | Backend | Spring Boot 4.x, Spring Security, JPA/Hibernate, MySQL, Kafka, Redis, STOMP |
-| Cloud | Ex) GitHub Actions, Docker, Nginx, AWS |
+| Cloud | AWS, GitHub Actions, Docker, Nginx, Prometheus, Grafana, Loki |
 | AI | Python, Langchain, Langgraph, Runpod serverless, vllm, faststream, fastapi |
 
 <br>
